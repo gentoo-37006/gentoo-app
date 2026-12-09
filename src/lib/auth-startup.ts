@@ -13,6 +13,17 @@ export function parseStoredSession(raw: string | null): Session | null {
   } catch { return null; }
 }
 
+/**
+ * How long startup waits for the session refresh before using the saved
+ * session. Native restores a real saved session, so a short wait gets a phone
+ * on robot Wi-Fi (no internet) past the splash quickly; the online result
+ * still replaces it when it arrives. Web has no saved session to restore and
+ * would show sign-in instead, so it keeps the longer wait.
+ */
+export function offlineStartupWaitMs(platform: string) {
+  return platform === 'web' ? 5_000 : 1_500;
+}
+
 /** Bound network waits while preserving a caller's cancellation signal. */
 export async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const controller = new AbortController();
