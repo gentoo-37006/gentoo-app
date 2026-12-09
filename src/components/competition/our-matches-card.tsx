@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { matchResult, matchSides, ourMatches } from '@/lib/competition';
+import { isLiveOnly } from '@/lib/live-event';
 import { formatTime } from '@/lib/format';
 import type { MatchWithAssignments } from '@/lib/queries/matches';
 import { OUR_TEAM_NUMBER } from '@/lib/team';
@@ -42,7 +43,9 @@ export function OurMatchesCard({ matches }: { matches: MatchWithAssignments[] })
               return (
                 <Pressable
                   key={match.id}
-                  accessibilityRole="link"
+                  // A match only FTC Scout knows has no page of ours to open yet.
+                  disabled={isLiveOnly(match)}
+                  accessibilityRole={isLiveOnly(match) ? 'text' : 'link'}
                   accessibilityLabel={`${matchTitle(match)}, ${sides.alliance} alliance${result ? `, ${result.outcome} ${result.ours} to ${result.theirs}` : ''}`}
                   onPress={() => router.push(`/scouting/matches/${match.id}` as any)}
                   className="flex-row items-center gap-3 rounded-md px-2 py-2 hover:bg-accent/70 active:bg-accent"

@@ -117,6 +117,11 @@ values from EAS secrets / environment variables instead.
   `{ eventCode, items }`, so a newly synced event starts empty. Awards come from FTC Scout's
   GraphQL `eventByCode.awards`. Admins can reset scouting data from the bottom of the screen;
   the deletes rely on the existing admin-only RLS policies (0003/0004), no RPC.
+- **Live event data**: `useEventDay()` (`src/lib/use-event-day.ts`) lays FTC Scout's rankings
+  and scores over the synced copy, asked for every minute while the event runs. The merging is
+  pure (`src/lib/live-event.ts`, tested). Offline on robot Wi-Fi the fetch fails and the screen
+  keeps the synced copy. Rankings come from GraphQL, whose stats type is named after the season
+  (`TeamEventStats2026`); the REST teams endpoint no longer carries stats.
 - **Task notes** are edited in place with Tiptap (`src/components/notes-editor/`). The editor
   is an Expo DOM component (`'use dom'`): inline on web, a WebView (react-native-webview) on
   iOS/Android, so native needs a new build, not an EAS update. Notes stay markdown; underline

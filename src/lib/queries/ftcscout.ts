@@ -3,6 +3,7 @@ import {
   getEventAwards,
   getEventDetails,
   getEventMatches,
+  getEventStandings,
   getEventTeams,
   populateTeamNames,
   type FTCScoutAward,
@@ -14,21 +15,11 @@ import { matchKeys } from './matches';
 import { picklistKey } from './picklist';
 import { scoutingKeys } from './scouting';
 import { ACTIVE_EVENT_KEY, useSetAppSetting } from './settings';
-import { matchLabelFor, MatchInfo, TeamInfo } from '../types';
+import { toMatchInfo, type FTCScoutMatch, type LiveStanding } from '../live-event';
+import { MatchInfo, TeamInfo } from '../types';
 
 interface FTCScoutTeamInput {
   teamNumber: number;
-
-  stats: {
-    avg: { // modify based on game
-      totalPoints: number;
-    }
-    dqs: number;
-    wins: number;
-    losses: number;
-    ties: number;
-    rank: number;
-  }
 }
 
 export function useFTCScoutEvent(eventCode: string, season: number) {
@@ -59,34 +50,27 @@ export function useFTCScoutAwards(eventCode: string, season: number, { enabled =
   });
 }
 
-interface FTCScoutMatchInput {
-  id: number;
-  tournamentLevel: string;
-  /** Playoff bracket series; 0 for qualification matches. */
-  series: number | null;
-  hasBeenPlayed: boolean;
-
-  scheduledStartTime: string;
-
-  scores: {
-    blue: {
-      autoPoints: number;
-      dcPoints: number;
-      penaltyPointsByOpp: number;
-      totalPoints: number;
-    };
-    red: {
-      autoPoints: number;
-      dcPoints: number;
-      penaltyPointsByOpp: number;
-      totalPoints: number;
-    };
-  };
-  teams: {
-    alliance: string;
-    dq: boolean;
-    teamNumber: number;
-  }[];
+/**
+ * Rankings and scores straight from FTC Scout, so the competition screen keeps
+ * up between syncs. Asked for again every minute while the event is running.
+ * Offline (robot Wi-Fi) this simply fails and the screen keeps the synced copy.
+ */
+export function useFTCScoutLive(eventCode: string, season: number, { running = false } = {}) {
+  return useQuery({
+    queryKey: ['ftcscout_live', season, eventCode],
+    enabled: !!eventCode,
+    staleTime: 30_000,
+    refetchInterval: running ? 60_000 : false,
+    retry: 1,
+    queryFn: async (): Promise<{ standings: LiveStanding[]; matches: MatchInfo[] } | null> => {
+      if (isDemoMode()) return null;
+      const [standings, matches] = await Promise.all([
+        getEventStandings(eventCode, season),
+        getEventMatches(eventCode, season) as Promise<FTCScoutMatch[] | null>,
+      ]);
+      return { standings, matches: (matches ?? []).map(toMatchInfo) };
+    },
+  });
 }
 
 export function useSyncFTCScout() {
@@ -102,7 +86,7 @@ export function useSyncFTCScout() {
 
       // 1. Fetch from FTC Scout
       const season = currentSeason();
-      const matchesData = (await getEventMatches(eventCode, season)) as FTCScoutMatchInput[] | null;
+      const matchesData = (await getEventMatches(eventCode, season)) as FTCScoutMatch[] | null;
       const teamsData = (await getEventTeams(eventCode, season)) as FTCScoutTeamInput[] | null;
       // 2. Parse into clean arrays. The event endpoint only returns numbers, so
       // names come from the GraphQL endpoint.
@@ -110,47 +94,25 @@ export function useSyncFTCScout() {
         (teamsData ?? []).map((t) => ({ team_number: t.teamNumber, team_name: null }))
       );
 
-      const matches: MatchInfo[] = (matchesData ?? []).map((m) => {
-        const alliance = (side: string) =>
-          (m.teams ?? []).filter((t) => t.alliance.toLowerCase() === side).map((t) => t.teamNumber);
-        const [red1 = null, red2 = null] = alliance('red');
-        const [blue1 = null, blue2 = null] = alliance('blue');
-        return {
-          // FTC Scout numbers quals 1..N but playoffs from 21001 up, so
-          // playoff matches need a label or they read as "Match 21001".
-          match_number: m.id || 0,
-          label: matchLabelFor(m.tournamentLevel, m.series),
-          red1,
-          red2,
-          blue1,
-          blue2,
-          has_been_played: m.hasBeenPlayed || false,
-          tournament_level: m.tournamentLevel || null,
-          scheduled_time: m.scheduledStartTime || null,
-          red_score: m.scores?.red?.totalPoints ?? null,
-          red_auto: m.scores?.red?.autoPoints ?? null,
-          red_dc: m.scores?.red?.dcPoints ?? null,
-          red_penalty: m.scores?.red?.penaltyPointsByOpp ?? null,
-          blue_score: m.scores?.blue?.totalPoints ?? null,
-          blue_auto: m.scores?.blue?.autoPoints ?? null,
-          blue_dc: m.scores?.blue?.dcPoints ?? null,
-          blue_penalty: m.scores?.blue?.penaltyPointsByOpp ?? null,
-        };
-      });
+      const matches: MatchInfo[] = (matchesData ?? []).map(toMatchInfo);
 
-      // 3. Official standings, kept alongside our own scouting. Teams with no
-      // matches played yet come back without stats, so every field is guarded.
+      // 3. Official standings, kept alongside our own scouting, so the
+      // leaderboard still has something to show with no internet. They come
+      // from the rankings query: the teams endpoint above no longer has stats.
+      // A team with no rank yet is left as it was. If the rankings fail, the
+      // roster and schedule still sync.
       const syncedAt = new Date().toISOString();
-      const statsByNumber = new Map((teamsData ?? []).map((t) => [t.teamNumber, t.stats]));
+      const standings = await getEventStandings(eventCode, season).catch(() => []);
+      const statsByNumber = new Map(standings.map((team) => [team.teamNumber, team]));
       const officialStats = (teamNumber: number) => {
         const s = statsByNumber.get(teamNumber);
-        if (!s) return {};
+        if (!s || s.rank == null) return {};
         return {
-          official_rank: s.rank ?? null,
-          official_wins: s.wins ?? null,
-          official_losses: s.losses ?? null,
-          official_ties: s.ties ?? null,
-          official_avg_points: s.avg?.totalPoints ?? null,
+          official_rank: s.rank,
+          official_wins: s.wins,
+          official_losses: s.losses,
+          official_ties: s.ties,
+          official_avg_points: s.avgPoints,
           stats_synced_at: syncedAt,
         };
       };

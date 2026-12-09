@@ -4,6 +4,7 @@ import { Link, useRouter } from 'expo-router';
 import {
   Trophy,
   ClipboardList,
+  Gamepad2,
   ListOrdered,
   Radio,
   CalendarClock,
@@ -19,15 +20,16 @@ import { Badge } from '@/components/ui/badge';
 import { ActiveEventCard } from '@/components/active-event-card';
 import { NextMatchCard } from '@/components/competition/next-match-card';
 import { OurMatchesCard } from '@/components/competition/our-matches-card';
+import { LeaderboardCard } from '@/components/competition/leaderboard-card';
 import { AgendaEditor, EventScheduleCard, JudgingCard } from '@/components/competition/event-schedule';
 import { ResetScoutingCard } from '@/components/competition/reset-scouting';
-import type { AgendaKind } from '@/lib/competition';
+import { matchSides, nextMatch, type AgendaKind } from '@/lib/competition';
+import { OUR_TEAM_NUMBER } from '@/lib/team';
 import { useAuth } from '@/lib/auth';
-import { useMatches } from '@/lib/queries/matches';
 import { usePitShifts } from '@/lib/queries/schedule';
 import { useTalkieRequests, type TalkieWithPeople } from '@/lib/queries/talkie';
 import { useEventAgenda } from '@/lib/queries/event-agenda';
-import { useActiveEvent } from '@/lib/use-active-event';
+import { useEventDay } from '@/lib/use-event-day';
 import type { TalkieStatus } from '@/lib/types';
 import { formatTime, formatDayLabel, timeAgo } from '@/lib/format';
 
@@ -56,32 +58,27 @@ function TalkieRow({ talkie }: { talkie: TalkieWithPeople }) {
   );
 }
 
-type QuickLink = { label: string; description: string; href: string; icon: LucideIcon };
+type QuickLink = { label: string; href: string; icon: LucideIcon };
 
+// Everything a member opens during an event, one tap away under the event card.
 const QUICK_LINKS: QuickLink[] = [
-  { label: 'Scouting', description: 'Pit and match data collection', href: '/scouting', icon: ClipboardList },
-  { label: 'Picklist', description: 'Tier teams for alliance selection', href: '/picklist', icon: ListOrdered },
-  { label: 'Talkie', description: 'Live pit-crew intel requests', href: '/talkie', icon: Radio },
-  { label: 'Pit schedule', description: 'Who’s staffing the pit', href: '/schedule', icon: CalendarClock },
+  { label: 'Scouting', href: '/scouting', icon: ClipboardList },
+  { label: 'Picklist', href: '/picklist', icon: ListOrdered },
+  { label: 'Talkie', href: '/talkie', icon: Radio },
+  { label: 'Pit schedule', href: '/schedule', icon: CalendarClock },
+  { label: 'Driver Station', href: '/driver-station', icon: Gamepad2 },
 ];
 
-function QuickLinkCard({ link }: { link: QuickLink }) {
+function QuickLinkChip({ link }: { link: QuickLink }) {
   const router = useRouter();
   return (
     <Pressable
-      className="flex-1 basis-full rounded-md border border-border bg-card active:opacity-75 hover:bg-accent/70 md:basis-[48%]"
+      accessibilityRole="link"
+      className="flex-row items-center gap-2 rounded-md border border-border bg-card px-3 py-2 active:opacity-75 hover:bg-accent/70"
       onPress={() => router.push(link.href as any)}
     >
-        <View className="flex-row items-center gap-4 p-4">
-          <View className="h-11 w-11 items-center justify-center rounded-md bg-accent">
-            <Icon as={link.icon} size={22} className="text-primary" />
-          </View>
-          <View className="flex-1">
-            <Text className="font-semibold">{link.label}</Text>
-            <Text variant="muted">{link.description}</Text>
-          </View>
-          <Icon as={ChevronRight} size={20} className="text-muted-foreground" />
-        </View>
+      <Icon as={link.icon} size={16} className="text-primary" />
+      <Text className="text-sm font-semibold">{link.label}</Text>
     </Pressable>
   );
 }
@@ -103,10 +100,9 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href: string
 export default function CompetitionScreen() {
   const { session, isAdmin } = useAuth();
   const uid = session?.user?.id;
-  const matches = useMatches();
   const shifts = usePitShifts();
   const talkies = useTalkieRequests();
-  const { code, event } = useActiveEvent();
+  const { code, event, status, standings, matches, live } = useEventDay();
   const agenda = useEventAgenda(code);
   const [editor, setEditor] = React.useState<{ open: boolean; startWith: AgendaKind | null }>({
     open: false,
@@ -114,6 +110,8 @@ export default function CompetitionScreen() {
   });
 
   const now = useNow();
+  const upcoming = nextMatch(matches, OUR_TEAM_NUMBER, now);
+  const sides = upcoming ? matchSides(upcoming, OUR_TEAM_NUMBER) : null;
   const myShifts = (shifts.data ?? [])
     .filter((s) => s.assignee_id === uid && new Date(s.end_time).getTime() > now)
     .slice(0, 3);
@@ -139,25 +137,40 @@ export default function CompetitionScreen() {
 
       <ActiveEventCard />
 
+      <View className="flex-row flex-wrap gap-2">
+        {QUICK_LINKS.map((l) => (
+          <QuickLinkChip key={l.label} link={l} />
+        ))}
+      </View>
+
       <View className="gap-4 lg:flex-row lg:items-start">
         <View className="gap-4 lg:min-w-0 lg:flex-1">
-          <NextMatchCard matches={matches.data ?? []} />
+          <NextMatchCard matches={matches} standings={standings} />
+          <LeaderboardCard
+            standings={standings}
+            partners={sides?.partners ?? []}
+            opponents={sides?.opponents ?? []}
+            running={status?.kind === 'live'}
+            updatedAt={live.data ? live.dataUpdatedAt : 0}
+            refreshing={live.isFetching}
+            onRefresh={() => void live.refetch()}
+          />
+        </View>
+
+        <View className="gap-4 lg:min-w-0 lg:flex-1">
+          <OurMatchesCard matches={matches} />
+          <EventScheduleCard
+            eventCode={code}
+            agenda={agenda.items}
+            matches={matches}
+            canEdit={isAdmin}
+            onEdit={() => setEditor({ open: true, startWith: null })}
+          />
           <JudgingCard
             eventCode={code}
             agenda={agenda.items}
             canEdit={isAdmin}
             onAdd={() => setEditor({ open: true, startWith: 'judging' })}
-          />
-          <OurMatchesCard matches={matches.data ?? []} />
-        </View>
-
-        <View className="gap-4 lg:min-w-0 lg:flex-1">
-          <EventScheduleCard
-            eventCode={code}
-            agenda={agenda.items}
-            matches={matches.data ?? []}
-            canEdit={isAdmin}
-            onEdit={() => setEditor({ open: true, startWith: null })}
           />
 
           <View className="gap-3">
@@ -202,15 +215,6 @@ export default function CompetitionScreen() {
               latestTalkies.map((t) => <TalkieRow key={t.id} talkie={t} />)
             )}
           </View>
-        </View>
-      </View>
-
-      <View className="gap-3">
-        <Text variant="title">Go to</Text>
-        <View className="flex-row flex-wrap gap-3">
-          {QUICK_LINKS.map((l) => (
-            <QuickLinkCard key={l.label} link={l} />
-          ))}
         </View>
       </View>
 

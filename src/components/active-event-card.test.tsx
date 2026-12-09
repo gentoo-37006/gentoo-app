@@ -4,13 +4,13 @@ import { Linking } from 'react-native';
 import { ActiveEventCard } from './active-event-card';
 import { useAuth } from '@/lib/auth';
 import { useAppSetting } from '@/lib/queries/settings';
-import { useFTCScoutAwards, useFTCScoutEvent } from '@/lib/queries/ftcscout';
+import { useFTCScoutAwards, useFTCScoutEvent, useFTCScoutLive } from '@/lib/queries/ftcscout';
 import { useMatches } from '@/lib/queries/matches';
 import { useTeamScores } from '@/lib/queries/scouting';
 
 jest.mock('@/lib/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/lib/queries/settings', () => ({ ACTIVE_EVENT_KEY: 'active_event', useAppSetting: jest.fn() }));
-jest.mock('@/lib/queries/ftcscout', () => ({ useFTCScoutEvent: jest.fn(), useFTCScoutAwards: jest.fn() }));
+jest.mock('@/lib/queries/ftcscout', () => ({ useFTCScoutEvent: jest.fn(), useFTCScoutAwards: jest.fn(), useFTCScoutLive: jest.fn() }));
 jest.mock('@/lib/queries/scouting', () => ({ useTeamScores: jest.fn() }));
 jest.mock('@/lib/queries/matches', () => ({ useMatches: jest.fn() }));
 jest.mock('@/lib/use-now', () => ({ useNow: () => new Date(2026, 10, 5).getTime() }));
@@ -50,6 +50,7 @@ beforeEach(() => {
   jest.mocked(useTeamScores).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useTeamScores>);
   jest.mocked(useMatches).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useMatches>);
   jest.mocked(useFTCScoutAwards).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useFTCScoutAwards>);
+  jest.mocked(useFTCScoutLive).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFTCScoutLive>);
 });
 
 describe('active event overview', () => {

@@ -1,3 +1,4 @@
+import type { LiveStanding } from "../live-event";
 import { TeamInfo } from "../types";
 
 const API_BASE = 'https://api.ftcscout.org/rest/v1';
@@ -70,6 +71,49 @@ export async function getEventAwards(eventCode: string, season: number): Promise
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('Request to FTC Scout API timed out (Awards).');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Event rankings with team names, in one request. The REST teams endpoint no
+ * longer carries stats, so this goes through GraphQL. The stats type is named
+ * after the season (TeamEventStats2026), which is why the query is built here.
+ */
+export async function getEventStandings(eventCode: string, season: number): Promise<LiveStanding[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(GRAPHQL_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: `query EventStandings($season: Int!, $code: String!) { eventByCode(season: $season, code: $code) { teams { teamNumber team { name } stats { ... on TeamEventStats${Math.trunc(season)} { rank rp wins losses ties qualMatchesPlayed avg { totalPoints } } } } } }`,
+        variables: { season, code: eventCode },
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Failed to fetch standings for ${eventCode}: ${res.status}`);
+    const json = await res.json();
+    if (json?.errors?.length) throw new Error(`FTC Scout standings error: ${json.errors[0]?.message ?? 'unknown'}`);
+    const teams = (json?.data?.eventByCode?.teams ?? []) as any[];
+    return teams.map((team) => ({
+      teamNumber: team.teamNumber,
+      name: team.team?.name ?? null,
+      rank: team.stats?.rank ?? null,
+      rp: team.stats?.rp ?? null,
+      wins: team.stats?.wins ?? 0,
+      losses: team.stats?.losses ?? 0,
+      ties: team.stats?.ties ?? 0,
+      played: team.stats?.qualMatchesPlayed ?? 0,
+      avgPoints: team.stats?.avg?.totalPoints ?? null,
+    }));
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Request to FTC Scout API timed out (Standings).');
     }
     throw error;
   } finally {
