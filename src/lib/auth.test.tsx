@@ -46,7 +46,9 @@ describe('offline auth startup', () => {
   it('leaves the splash using the saved session and verified profile when refresh stalls', async () => {
     const screen = await render(<AuthProvider><Probe /></AuthProvider>);
     expect(screen.getByText('loading')).toBeTruthy();
-    await act(async () => { await jest.advanceTimersByTimeAsync(5_000); });
+    await act(async () => { await jest.advanceTimersByTimeAsync(1_400); });
+    expect(screen.getByText('loading')).toBeTruthy();
+    await act(async () => { await jest.advanceTimersByTimeAsync(100); });
     expect(screen.getByText('approved')).toBeTruthy();
     await act(async () => { resolveSession({ data: { session: null }, error: new AuthRetryableFetchError('offline', 0) }); });
     expect(screen.getByText('approved')).toBeTruthy();

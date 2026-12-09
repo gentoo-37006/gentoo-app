@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchWithTimeout, parseStoredSession } from '../auth-startup';
+import { fetchWithTimeout, offlineStartupWaitMs, parseStoredSession } from '../auth-startup';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -36,5 +36,13 @@ describe('auth startup', () => {
     }));
     await fetchWithTimeout('https://example.test', { signal: controller.signal });
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('offlineStartupWaitMs', () => {
+  it('waits far less on native than on web', () => {
+    expect(offlineStartupWaitMs('ios')).toBe(1_500);
+    expect(offlineStartupWaitMs('android')).toBe(1_500);
+    expect(offlineStartupWaitMs('web')).toBe(5_000);
   });
 });

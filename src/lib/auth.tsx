@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { authStorageKey, supabase } from '@/lib/supabase';
-import { parseStoredSession } from '@/lib/auth-startup';
+import { offlineStartupWaitMs, parseStoredSession } from '@/lib/auth-startup';
 import { isSupabaseConfigured } from '@/lib/env';
 import {
   readCachedProfile,
@@ -125,7 +125,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       // Refreshing an expired token requires internet. Allow the existing local
       // session/profile gate to settle on robot Wi-Fi, then reconcile online.
-      startupTimer = setTimeout(() => void restoreOfflineSession(), 5_000);
+      startupTimer = setTimeout(
+        () => void restoreOfflineSession(),
+        offlineStartupWaitMs(Platform.OS)
+      );
       void supabase.auth.getSession().then(async ({ data, error }) => {
         if (cancelled || startupFinished) return;
         clearTimeout(startupTimer);

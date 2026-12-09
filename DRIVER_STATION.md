@@ -55,7 +55,7 @@ The link status stays offline until Control Hub packets are received.
 Adding SecureStore requires rebuilding native binaries (and `pod install` on
 an existing iOS checkout). Personal bundle/package identifiers remain local.
 
-Account startup stops waiting for network refresh after five seconds on native
+Account startup stops waiting for network refresh after 1.5 seconds on native
 and restores the SDK's existing saved session. The cached profile must still
 pass the normal approval gate. Online auth results reconcile that session;
 explicit sign-out and non-network auth failures do not use the offline fallback.
