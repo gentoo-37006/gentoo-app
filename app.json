@@ -74,9 +74,6 @@
       "url": "https://u.expo.dev/d6ef0c8d-1dbb-48d0-b4de-fb839dc38e6e",
       "checkAutomatically": "ON_LOAD"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "plugins": [
       "expo-router",
       "expo-apple-authentication",

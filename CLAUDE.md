@@ -140,6 +140,12 @@ the partner has no account.
   pure (`src/lib/live-event.ts`, tested). Offline on robot Wi-Fi the fetch fails and the screen
   keeps the synced copy. Rankings come from GraphQL, whose stats type is named after the season
   (`TeamEventStats2026`); the REST teams endpoint no longer carries stats.
+- **Over-the-air updates and versions**: `RUNTIME_VERSION` in `app.config.js` decides which
+  installed builds an `eas update` reaches, and is separate from the app version. A release
+  that only changes JavaScript bumps `package.json` and leaves it alone, so phones already
+  out there take the update and show the new version (`APP_VERSION` reads the running
+  update's config). A release with native changes must bump it to the new version, or the
+  update lands on builds that cannot run it.
 - **Task notes** are edited in place with Tiptap (`src/components/notes-editor/`). The editor
   is an Expo DOM component (`'use dom'`): inline on web, a WebView (react-native-webview) on
   iOS/Android, so native needs a new build, not an EAS update. Notes stay markdown; underline

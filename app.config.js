@@ -16,6 +16,17 @@ function getStoreVersion(version) {
 
 const appVersion = packageJson.version;
 
+// Which installed builds an over-the-air update may land on. An update only
+// reaches a build with the same runtime version, so this is kept apart from the
+// app version: a release that changes JavaScript alone bumps package.json and
+// still reaches the phones already out there, which then show the new version.
+//
+// Bump this to the new app version in any release that changes native code — a
+// new or upgraded native module, an Expo SDK upgrade, a change under modules/,
+// or app.json plugins and permissions. Those need a new build from the store or
+// the APK, and an update sent to an older build would crash it.
+const RUNTIME_VERSION = '1.14.0';
+
 // Beta builds are a separate Android app — "Gentoo Beta", com.gentoo.app.beta —
 // so testers can keep stable and beta installed side by side (mirrors the
 // desktop split in electron-builder.js; same version rule as electron/main.cjs).
@@ -61,6 +72,7 @@ module.exports = ({ config }) => {
   return {
     ...config,
     version: getStoreVersion(appVersion),
+    runtimeVersion: RUNTIME_VERSION,
     android,
     plugins,
     experiments: {
