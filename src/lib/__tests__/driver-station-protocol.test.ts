@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { base64ToBytes, bytesToBase64 } from '../driver-station/base64';
 import {
   DriverStationCommand,
@@ -67,6 +67,18 @@ describe('Driver Station Robocol packets', () => {
       t1: 0n,
       t2: 0n,
     });
+  });
+
+  it('does not build a new date formatter for every heartbeat', () => {
+    serializeHeartbeat(1);
+    const formatter = vi.spyOn(Intl, 'DateTimeFormat');
+    const first = parseRobocolPacket(serializeHeartbeat(2));
+    for (let sequence = 3; sequence < 100; sequence += 1) serializeHeartbeat(sequence);
+    expect(formatter).not.toHaveBeenCalled();
+    expect(first).toMatchObject({
+      timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    });
+    formatter.mockRestore();
   });
 
   it('round-trips binary datagrams through the native base64 boundary', () => {

@@ -163,10 +163,23 @@ export function serializeGamepad(sequence: number, state: GamepadState, now = Da
   return bytes;
 }
 
+// A heartbeat goes out ten times a second for as long as Driver Station is
+// open. Each Intl.DateTimeFormat holds a native formatter that the JS garbage
+// collector cannot see, so building one per heartbeat piles them up while the
+// page sits idle. Look the time zone up once and reuse the bytes.
+let timezoneBytes: Uint8Array | null = null;
+
+function heartbeatTimezone() {
+  if (!timezoneBytes) {
+    timezoneBytes = textEncoder.encode(
+      Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    );
+  }
+  return timezoneBytes;
+}
+
 export function serializeHeartbeat(sequence: number, now = Date.now()): Uint8Array {
-  const timezone = textEncoder.encode(
-    Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  );
+  const timezone = heartbeatTimezone();
   const { bytes, view } = makePacket(
     RobocolMessageType.Heartbeat,
     34 + timezone.length,
