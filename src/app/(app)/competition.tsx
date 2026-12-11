@@ -4,7 +4,6 @@ import { Link, useRouter } from 'expo-router';
 import {
   Trophy,
   ClipboardList,
-  Gamepad2,
   ListOrdered,
   Radio,
   CalendarClock,
@@ -22,6 +21,7 @@ import { NextMatchCard } from '@/components/competition/next-match-card';
 import { OurMatchesCard } from '@/components/competition/our-matches-card';
 import { LeaderboardCard } from '@/components/competition/leaderboard-card';
 import { AgendaEditor, EventScheduleCard, JudgingCard } from '@/components/competition/event-schedule';
+import { PitMapsCard } from '@/components/competition/pit-maps-card';
 import { ResetScoutingCard } from '@/components/competition/reset-scouting';
 import { matchSides, nextMatch, type AgendaKind } from '@/lib/competition';
 import { OUR_TEAM_NUMBER } from '@/lib/team';
@@ -66,7 +66,6 @@ const QUICK_LINKS: QuickLink[] = [
   { label: 'Picklist', href: '/picklist', icon: ListOrdered },
   { label: 'Talkie', href: '/talkie', icon: Radio },
   { label: 'Pit schedule', href: '/schedule', icon: CalendarClock },
-  { label: 'Driver Station', href: '/driver-station', icon: Gamepad2 },
 ];
 
 function QuickLinkChip({ link }: { link: QuickLink }) {
@@ -172,6 +171,7 @@ export default function CompetitionScreen() {
             canEdit={isAdmin}
             onAdd={() => setEditor({ open: true, startWith: 'judging' })}
           />
+          <PitMapsCard eventCode={code} />
 
           <View className="gap-3">
             <SectionHeader title="My pit shifts" href="/schedule" linkLabel="Full schedule" />
