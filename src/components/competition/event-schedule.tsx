@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import {
   CalendarClock,
-  ClipboardCheck,
   Gavel,
   MapPin,
   Pencil,
@@ -166,6 +165,8 @@ export function JudgingCard({
   const judging = agenda.filter((item) => item.kind === 'judging');
   const upcoming = judging.filter((item) => new Date(item.end ?? item.start).getTime() > now);
   if (!eventCode) return null;
+  // Once every judging slot has passed the card has nothing left to say, so it leaves the page.
+  if (judging.length > 0 && upcoming.length === 0) return null;
 
   return (
     <Card>
@@ -180,11 +181,6 @@ export function JudgingCard({
           <View className="items-start gap-2">
             <Text variant="muted">No judging slot on the schedule yet.</Text>
             {canEdit ? <Button variant="outline" size="sm" label="Add judging interview" icon={Plus} onPress={onAdd} /> : null}
-          </View>
-        ) : upcoming.length === 0 ? (
-          <View className="flex-row items-center gap-2">
-            <Icon as={ClipboardCheck} size={16} className="text-success" />
-            <Text>Judging is done. Awards are listed on the event card once they’re announced.</Text>
           </View>
         ) : (
           upcoming.map((item, index) => {

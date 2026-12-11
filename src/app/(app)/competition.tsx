@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useNow } from '@/lib/use-now';
+import { useBreakpoint } from '@/lib/use-breakpoint';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -108,6 +109,7 @@ export default function CompetitionScreen() {
     startWith: null,
   });
 
+  const { isDesktop } = useBreakpoint();
   const now = useNow();
   const upcoming = nextMatch(matches, OUR_TEAM_NUMBER, now);
   const sides = upcoming ? matchSides(upcoming, OUR_TEAM_NUMBER) : null;
@@ -130,6 +132,83 @@ export default function CompetitionScreen() {
   const eventStart = event.data?.start?.slice(0, 10);
   const defaultDate = eventStart && eventStart > todayValue ? eventStart : todayValue;
 
+  const nextMatchCard = <NextMatchCard matches={matches} standings={standings} />;
+  const ourMatchesCard = <OurMatchesCard matches={matches} />;
+  const judgingCard = (
+    <JudgingCard
+      eventCode={code}
+      agenda={agenda.items}
+      canEdit={isAdmin}
+      onAdd={() => setEditor({ open: true, startWith: 'judging' })}
+    />
+  );
+  const scheduleCard = (
+    <EventScheduleCard
+      eventCode={code}
+      agenda={agenda.items}
+      matches={matches}
+      canEdit={isAdmin}
+      onEdit={() => setEditor({ open: true, startWith: null })}
+    />
+  );
+  const leaderboardCard = (
+    <LeaderboardCard
+      standings={standings}
+      partners={sides?.partners ?? []}
+      opponents={sides?.opponents ?? []}
+      running={status?.kind === 'live'}
+      updatedAt={live.data ? live.dataUpdatedAt : 0}
+      refreshing={live.isFetching}
+      onRefresh={() => void live.refetch()}
+    />
+  );
+  const pitMapsCard = <PitMapsCard eventCode={code} />;
+  const pitShifts = (
+    <View className="gap-3">
+      <SectionHeader title="My pit shifts" href="/schedule" linkLabel="Full schedule" />
+      {shifts.isLoading ? null : myShifts.length === 0 ? (
+        <Card>
+          <CardContent className="items-center gap-1 p-6">
+            <Icon as={CalendarClock} size={22} className="text-muted-foreground" />
+            <Text variant="muted">No upcoming pit shifts assigned to you.</Text>
+          </CardContent>
+        </Card>
+      ) : (
+        myShifts.map((s) => (
+          <Card key={s.id}>
+            <CardContent className="flex-row items-center gap-3 p-4">
+              <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
+                <Text className="text-sm font-bold tabular-nums text-primary">{formatTime(s.start_time)}</Text>
+              </View>
+              <Icon as={ChevronRight} size={14} className="text-muted-foreground" />
+              <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
+                <Text className="text-sm font-bold tabular-nums">{formatTime(s.end_time)}</Text>
+              </View>
+              <Text variant="muted" className="flex-1 text-right">
+                {formatDayLabel(s.start_time)}
+              </Text>
+            </CardContent>
+          </Card>
+        ))
+      )}
+    </View>
+  );
+  const talkieList = (
+    <View className="gap-3">
+      <SectionHeader title="Talkies" href="/talkie" linkLabel="All talkies" />
+      {talkies.isLoading ? null : latestTalkies.length === 0 ? (
+        <Card>
+          <CardContent className="items-center gap-1 p-6">
+            <Icon as={Trophy} size={22} className="text-muted-foreground" />
+            <Text variant="muted">No talkie requests yet.</Text>
+          </CardContent>
+        </Card>
+      ) : (
+        latestTalkies.map((t) => <TalkieRow key={t.id} talkie={t} />)
+      )}
+    </View>
+  );
+
   return (
     <Screen>
       <ScreenHeader title="Competition" description="Event day at a glance: our matches, schedule and judging." />
@@ -142,81 +221,35 @@ export default function CompetitionScreen() {
         ))}
       </View>
 
-      <View className="gap-4 lg:flex-row lg:items-start">
-        <View className="gap-4 lg:min-w-0 lg:flex-1">
-          <NextMatchCard matches={matches} standings={standings} />
-          <LeaderboardCard
-            standings={standings}
-            partners={sides?.partners ?? []}
-            opponents={sides?.opponents ?? []}
-            running={status?.kind === 'live'}
-            updatedAt={live.data ? live.dataUpdatedAt : 0}
-            refreshing={live.isFetching}
-            onRefresh={() => void live.refetch()}
-          />
-        </View>
-
-        <View className="gap-4 lg:min-w-0 lg:flex-1">
-          <OurMatchesCard matches={matches} />
-          <EventScheduleCard
-            eventCode={code}
-            agenda={agenda.items}
-            matches={matches}
-            canEdit={isAdmin}
-            onEdit={() => setEditor({ open: true, startWith: null })}
-          />
-          <JudgingCard
-            eventCode={code}
-            agenda={agenda.items}
-            canEdit={isAdmin}
-            onAdd={() => setEditor({ open: true, startWith: 'judging' })}
-          />
-          <PitMapsCard eventCode={code} />
-
-          <View className="gap-3">
-            <SectionHeader title="My pit shifts" href="/schedule" linkLabel="Full schedule" />
-            {shifts.isLoading ? null : myShifts.length === 0 ? (
-              <Card>
-                <CardContent className="items-center gap-1 p-6">
-                  <Icon as={CalendarClock} size={22} className="text-muted-foreground" />
-                  <Text variant="muted">No upcoming pit shifts assigned to you.</Text>
-                </CardContent>
-              </Card>
-            ) : (
-              myShifts.map((s) => (
-                <Card key={s.id}>
-                  <CardContent className="flex-row items-center gap-3 p-4">
-                    <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
-                      <Text className="text-sm font-bold tabular-nums text-primary">{formatTime(s.start_time)}</Text>
-                    </View>
-                    <Icon as={ChevronRight} size={14} className="text-muted-foreground" />
-                    <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
-                      <Text className="text-sm font-bold tabular-nums">{formatTime(s.end_time)}</Text>
-                    </View>
-                    <Text variant="muted" className="flex-1 text-right">
-                      {formatDayLabel(s.start_time)}
-                    </Text>
-                  </CardContent>
-                </Card>
-              ))
-            )}
+      {isDesktop ? (
+        // Two columns: what we have to be at (matches, judging, schedule) on the left, the standings on the right.
+        <View className="flex-row items-start gap-4">
+          <View className="min-w-0 flex-1 gap-4">
+            {ourMatchesCard}
+            {judgingCard}
+            {scheduleCard}
+            {pitMapsCard}
+            {pitShifts}
+            {talkieList}
           </View>
-
-          <View className="gap-3">
-            <SectionHeader title="Talkies" href="/talkie" linkLabel="All talkies" />
-            {talkies.isLoading ? null : latestTalkies.length === 0 ? (
-              <Card>
-                <CardContent className="items-center gap-1 p-6">
-                  <Icon as={Trophy} size={22} className="text-muted-foreground" />
-                  <Text variant="muted">No talkie requests yet.</Text>
-                </CardContent>
-              </Card>
-            ) : (
-              latestTalkies.map((t) => <TalkieRow key={t.id} talkie={t} />)
-            )}
+          <View className="min-w-0 flex-1 gap-4">
+            {nextMatchCard}
+            {leaderboardCard}
           </View>
         </View>
-      </View>
+      ) : (
+        // One column, most pressing first: where we have to be next, then the day, then reference material.
+        <View className="gap-4">
+          {nextMatchCard}
+          {judgingCard}
+          {scheduleCard}
+          {ourMatchesCard}
+          {pitShifts}
+          {talkieList}
+          {leaderboardCard}
+          {pitMapsCard}
+        </View>
+      )}
 
       {isAdmin ? <ResetScoutingCard /> : null}
 
