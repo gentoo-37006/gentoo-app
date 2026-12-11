@@ -1,0 +1,33 @@
+:root { color-scheme: light; --ink: #352d3f; --purple: #79599c; --lilac: #cbb0ed; --yellow: #ffe68b; --paper: #f0eaf3; }
+* { box-sizing: border-box; letter-spacing: 0; }
+/* The canvas exposed by overscroll matches the nearest page edge. */
+html { background: linear-gradient(to bottom, var(--yellow) 50%, var(--ink) 50%) fixed; color: var(--ink); scroll-behavior: smooth; }
+body { display: flex; flex-direction: column; margin: 0; min-height: 100svh; background: var(--paper); font-family: 'Trebuchet MS', Arial, sans-serif; border-top: 6px solid var(--yellow); isolation: isolate; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/assets/forest-background.png') center / cover no-repeat; opacity: 0.35; pointer-events: none; }
+main { flex: 1; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+a:hover { color: var(--purple); }
+a:focus-visible { outline: 3px solid var(--purple); outline-offset: 6px; }
+.container { width: min(100% - 48px, 1100px); margin-inline: auto; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding-block: 23px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; text-decoration: none; white-space: nowrap; }
+.brand-icon { width: 44px; height: 44px; flex: none; object-fit: contain; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 30px; margin-left: auto; font-size: 14px; font-weight: 700; }
+nav a[aria-current='page'] { text-decoration-thickness: 3px; }
+footer { background: var(--ink); color: #d9cce6; }
+.footer-inner { border-top: 1px solid #665475; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding-block: 24px; font-size: 13px; }
+.footer-links { display: flex; gap: 24px; flex-wrap: wrap; }
+.contact-link { display: inline-flex; align-items: center; gap: 5px; }
+.contact-icon { width: 16px; height: 16px; flex: none; }
+footer a:hover { color: var(--yellow); }
+@media (max-width: 600px) {
+  .container { width: calc(100% - 36px); }
+  header { gap: 16px; padding-block: 20px; }
+  .brand { font-size: 15px; }
+  .brand-icon { width: 34px; height: 34px; }
+  nav { gap: 18px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  nav { width: 100%; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

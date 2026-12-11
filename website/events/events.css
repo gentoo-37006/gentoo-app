@@ -1,0 +1,257 @@
+.events {
+  padding-block: clamp(14px, 3vw, 36px) clamp(32px, 6vw, 80px);
+}
+
+.events h1 {
+  margin: 0 0 16px;
+  font-size: clamp(27px, 4vw, 40px);
+}
+
+.event-list {
+  display: grid;
+  gap: 24px;
+}
+
+.event-card {
+  min-width: 0;
+  padding: clamp(8px, 1.6vw, 18px);
+  border: 1px solid #d9cce6;
+  border-radius: 12px;
+  background: #f9f4fb;
+  box-shadow: 0 10px 28px #382a4026;
+}
+
+.event-details {
+  display: grid;
+  gap: 6px;
+  padding: clamp(6px, 1.3vw, 14px);
+  overflow-wrap: anywhere;
+}
+
+.event-details + .billboard-frame { margin-top: 10px; }
+.event-details h2 { margin: 0; font-size: clamp(21px, 3vw, 32px); }
+.event-details p { margin: 0; line-height: 1.5; }
+.event-meta { color: #665475; font-weight: 700; }
+.event-description { white-space: pre-line; }
+
+.billboard-frame {
+  container-type: inline-size;
+  padding: clamp(7px, 1.4vw, 16px);
+  background:
+    repeating-linear-gradient(96deg, #3e1e121f 0 2px, transparent 3px 7px, #461d1257 8px, transparent 10px 17px),
+    linear-gradient(105deg, #a56641, #63351e 35%, #b67344 67%, #7e462c);
+}
+
+.billboard {
+  position: relative;
+  display: flow-root;
+  isolation: isolate;
+  aspect-ratio: 3 / 2;
+  background:
+    radial-gradient(ellipse at 78% 20%, #46383265, transparent 63%),
+    radial-gradient(ellipse at 30% 65%, #302622aa, transparent 57%),
+    repeating-linear-gradient(115deg, #ffffff02 0 1px, transparent 1px 4px),
+    #211b1a;
+  color: #ede0d3;
+  box-shadow: 0 2px 5px #180e0bc0;
+  --handwriting: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+}
+
+.billboard-name {
+  position: absolute;
+  inset: 41.5% 0 auto;
+  margin: 0;
+  transform: translateY(-50%) scale(.91, 1.48);
+  font: 900 23cqi/1 Impact, "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  text-align: center;
+  color: #efe1d0;
+}
+
+.billboard-ovals {
+  font-family: "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
+  font-weight: 500;
+}
+
+@supports (background-clip: text) {
+  .billboard-name {
+    background-image:
+      radial-gradient(ellipse at 33% 25%, #fffdf8 0 7%, #fff7e5e8 11%, transparent 28%),
+      radial-gradient(ellipse at 50% 45%, #fbebdc 4%, #a48876 34%, #f2ddc5 50%, #a88e7e 60%, transparent 62%),
+      linear-gradient(117deg, #796353, #c9b298 29%, #77635d 50%, #e2c9ad 76%, #837164);
+    background-size: .84cqi .57cqi, .84cqi .57cqi, 100% 100%;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.billboard-number {
+  position: absolute;
+  top: 64.5%;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  font: italic 300 8.2cqi/1.1 "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.sticky-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .12em;
+  width: 10.5%;
+  aspect-ratio: var(--ratio, 1);
+  padding: .6cqi;
+  transform: rotate(var(--tilt));
+  border-radius: 1px 2px 4px 1px;
+  background: linear-gradient(151deg, #ffffff21, transparent 44%, #633f1424), var(--paper-color);
+  box-shadow: 2px 6px 7px #0905028c, inset 0 1px #fff4;
+  color: #30231f;
+  font: 400 clamp(10px, 1.5cqi, 18px)/1.22 var(--handwriting);
+  text-align: center;
+}
+
+.note-long {
+  font-size: clamp(10px, 1.25cqi, 16px);
+}
+
+.note-yellow { --paper-color: #f1cc7b; }
+.note-pink { --paper-color: #efa08b; }
+.note-blue { --paper-color: #6fc4e6; }
+
+.note-curled::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 27%;
+  aspect-ratio: 1;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  background: linear-gradient(135deg, #6e382754 49%, #fff4 52%, transparent 90%);
+  content: "";
+}
+
+.doodle {
+  display: block;
+  font: 1.55em/.9 var(--handwriting);
+}
+
+.doodle-shirt,
+.doodle-pants,
+.doodle-tree {
+  width: 1.45em;
+  height: 1.05em;
+  background: currentColor;
+}
+
+.doodle-shirt {
+  clip-path: polygon(evenodd, 0 33%, 28% 5%, 40% 4%, 50% 19%, 60% 4%, 73% 5%, 100% 33%, 84% 57%, 73% 48%, 73% 97%, 27% 97%, 27% 48%, 16% 57%, 0 33%, 5% 34%, 17% 51%, 31% 40%, 31% 93%, 69% 93%, 69% 40%, 83% 51%, 95% 34%, 71% 10%, 62% 9%, 50% 25%, 38% 9%, 30% 10%, 5% 34%);
+}
+
+.doodle-pants {
+  clip-path: polygon(evenodd, 26% 5%, 70% 5%, 90% 96%, 62% 96%, 49% 50%, 34% 96%, 10% 96%, 26% 5%, 30% 10%, 16% 91%, 30% 91%, 49% 38%, 66% 91%, 84% 91%, 66% 10%, 30% 10%);
+}
+
+.doodle-tree {
+  clip-path: polygon(evenodd, 46% 97%, 46% 67%, 24% 67%, 7% 51%, 14% 31%, 29% 23%, 34% 8%, 59% 3%, 76% 18%, 93% 27%, 95% 49%, 83% 66%, 55% 67%, 55% 97%, 46% 97%, 50% 92%, 51% 63%, 80% 62%, 91% 48%, 89% 30%, 73% 22%, 58% 8%, 37% 12%, 33% 27%, 18% 34%, 12% 50%, 26% 62%, 50% 63%, 50% 92%);
+}
+
+.ribbon {
+  position: absolute;
+  z-index: 1;
+  width: 7.1%;
+  aspect-ratio: 1.5;
+  transform: rotate(var(--ribbon-angle));
+  filter: drop-shadow(2px 5px 3px #150c13b8);
+  pointer-events: none;
+}
+
+.ribbon,
+.ribbon::before,
+.ribbon::after {
+  background: repeating-linear-gradient(110deg, var(--ribbon-dark) 0 9%, var(--ribbon-color) 14%, #e9def5 20%, var(--ribbon-color) 25%, var(--ribbon-dark) 34%);
+  border-radius: 48%;
+}
+
+.ribbon::before,
+.ribbon::after {
+  position: absolute;
+  width: 95%;
+  height: 82%;
+  box-shadow: inset 0 0 5px #130d2b9e;
+  mask-image: radial-gradient(ellipse, transparent 26%, #000 30%);
+  content: "";
+}
+
+.ribbon::before { inset: 10% auto auto -8%; transform: rotate(-54deg); }
+.ribbon::after { inset: 8% -18% auto auto; transform: rotate(71deg); }
+
+.ribbon-top-left,
+.ribbon-bottom-right {
+  --ribbon-dark: #27275a;
+  --ribbon-color: #696bcf;
+}
+
+.ribbon-top-right,
+.ribbon-bottom-left {
+  --ribbon-dark: #562359;
+  --ribbon-color: #b968ac;
+}
+
+.ribbon-top-left { --ribbon-angle: -23deg; top: -.5%; left: -.5%; }
+.ribbon-top-right { --ribbon-angle: 20deg; top: -.5%; right: 1%; }
+.ribbon-bottom-left { --ribbon-angle: -13deg; bottom: 4%; left: -.9%; }
+.ribbon-bottom-right { --ribbon-angle: 25deg; right: -.25%; bottom: 3%; }
+
+@media (max-width: 740px) {
+  .billboard {
+    aspect-ratio: auto;
+    padding: 7cqi 5cqi 6cqi;
+  }
+
+  .billboard-name,
+  .billboard-number {
+    position: static;
+    transform: none;
+    text-align: center;
+  }
+
+  .billboard-name { font-size: 22cqi; }
+  .billboard-number { margin-top: 1cqi; font-size: 8cqi; }
+
+  .sticky-notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4cqi;
+    margin-top: 6cqi;
+  }
+
+  .note {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 8px;
+    transform: rotate(clamp(-6deg, var(--tilt), 6deg));
+    font-size: clamp(14px, 2.6cqi, 18px);
+  }
+
+  .ribbon { width: 11%; }
+}
+
+@media (max-width: 460px) {
+  .sticky-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (forced-colors: active) {
+  .billboard-name { background: none; color: CanvasText; }
+  .note { outline: 1px solid CanvasText; }
+}
