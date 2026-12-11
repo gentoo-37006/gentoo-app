@@ -32,6 +32,10 @@ const ANSWER_BADGE: Record<AnswerValue, { label: string; variant: 'success' | 'd
   did_not_see: { label: 'Didn’t see', variant: 'muted' },
 };
 
+function hasPieceAverages(entry: EntryWithDetails): boolean {
+  return entry.average_autonomous_pieces != null || entry.average_teleop_pieces != null;
+}
+
 /** One scouter's report; tap to see exactly what they answered. */
 function ReportCard({
   entry,
@@ -62,13 +66,23 @@ function ReportCard({
             <Icon as={open ? ChevronDown : ChevronRight} size={16} className="text-muted-foreground" />
           </View>
           {entry.notes ? <Text variant="muted">{entry.notes}</Text> : null}
-          <Text variant="small">
+          {hasPieceAverages(entry) ? (
+            <View className="flex-row flex-wrap gap-2">
+              {entry.average_autonomous_pieces != null ? (
+                <Badge variant="muted" label={`${entry.average_autonomous_pieces} avg pieces in autonomous`} />
+              ) : null}
+              {entry.average_teleop_pieces != null ? (
+                <Badge variant="muted" label={`${entry.average_teleop_pieces} avg pieces in tele-op`} />
+              ) : null}
+            </View>
+          ) : null}
+          {summary.rows.length > 0 || !hasPieceAverages(entry) ? <Text variant="small">
             {summary.rows.length === 0
               ? 'No capability answers'
               : `${summary.yes} yes · ${summary.no} no${
                   summary.didNotSee ? ` · ${summary.didNotSee} didn’t see` : ''
                 }`}
-          </Text>
+          </Text> : null}
         </Pressable>
 
         {open && summary.rows.length > 0 ? (
@@ -143,7 +157,7 @@ export default function TeamDetailScreen() {
   const entries = data?.entries ?? [];
   const allAnswers = entries.flatMap((e) => e.answers);
   const breakdowns = summarizeAnswers(questions ?? [], allAnswers).filter(
-    (b) => b.yes + b.no + b.didNotSee > 0
+    (b) => b.question.active && b.yes + b.no + b.didNotSee > 0
   );
 
   // Group breakdowns by category preserving order.
@@ -206,7 +220,7 @@ export default function TeamDetailScreen() {
         </Card>
       ) : null}
 
-      {breakdowns.length === 0 ? (
+      {breakdowns.length === 0 && !entries.some(hasPieceAverages) ? (
         <EmptyState
           icon={ClipboardList}
           title="No capability data yet"

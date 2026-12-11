@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { parsePieceAverage } from '@/lib/pit-scores';
 import { useCapabilityQuestions, useSubmitPitEntry } from '@/lib/queries/scouting';
 import type { AnswerValue, CapabilityQuestion } from '@/lib/types';
 
@@ -76,10 +77,14 @@ export default function ScoutFormScreen() {
   const [teamNumber, setTeamNumber] = React.useState(params.teamNumber ?? '');
   const [teamName, setTeamName] = React.useState(params.teamName ?? '');
   const [notes, setNotes] = React.useState('');
+  const [autonomousPieces, setAutonomousPieces] = React.useState('');
+  const [teleopPieces, setTeleopPieces] = React.useState('');
   const [answers, setAnswers] = React.useState<Record<string, AnswerValue>>({});
   const [error, setError] = React.useState<string | null>(null);
 
   const parsedNumber = parseInt(teamNumber.trim(), 10);
+  const averageAutonomous = parsePieceAverage(autonomousPieces);
+  const averageTeleop = parsePieceAverage(teleopPieces);
   const canSubmit = Number.isFinite(parsedNumber) && parsedNumber > 0 && !submit.isPending;
 
   const onSubmit = async () => {
@@ -88,12 +93,18 @@ export default function ScoutFormScreen() {
       setError('Enter a valid team number.');
       return;
     }
+    if (averageAutonomous === undefined || averageTeleop === undefined) {
+      setError('Enter a non-negative number for each average you know.');
+      return;
+    }
     const answerList = Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer }));
     try {
       const { teamId } = await submit.mutateAsync({
         teamNumber: parsedNumber,
         teamName: teamName.trim() || undefined,
         notes: notes.trim() || undefined,
+        average_autonomous_pieces: averageAutonomous,
+        average_teleop_pieces: averageTeleop,
         answers: answerList,
       });
       router.replace(`/scouting/pit/${teamId}` as any);
@@ -103,7 +114,8 @@ export default function ScoutFormScreen() {
   };
 
   const groups = groupByCategory(questions ?? []);
-  const answeredCount = Object.keys(answers).length;
+  const answeredCount =
+    Object.keys(answers).length + [averageAutonomous, averageTeleop].filter((value) => typeof value === 'number').length;
 
   return (
     <Screen>
@@ -127,6 +139,34 @@ export default function ScoutFormScreen() {
           <View className="gap-1.5">
             <Text variant="label">Team name (optional)</Text>
             <Input value={teamName} onChangeText={setTeamName} placeholder="e.g. Gentoo Robotics" />
+          </View>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="gap-4 p-4">
+          <Text variant="title">Average pieces scored</Text>
+          <View className="gap-4 sm:flex-row">
+            <View className="flex-1 gap-1.5">
+              <Text variant="label">Autonomous</Text>
+              <Input
+                accessibilityLabel="Average pieces scored in autonomous"
+                value={autonomousPieces}
+                onChangeText={setAutonomousPieces}
+                inputMode="decimal"
+                placeholder="e.g. 8.5"
+              />
+            </View>
+            <View className="flex-1 gap-1.5">
+              <Text variant="label">Tele-op</Text>
+              <Input
+                accessibilityLabel="Average pieces scored in tele-op"
+                value={teleopPieces}
+                onChangeText={setTeleopPieces}
+                inputMode="decimal"
+                placeholder="e.g. 20"
+              />
+            </View>
           </View>
         </CardContent>
       </Card>

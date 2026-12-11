@@ -124,6 +124,8 @@ export type PitEntry = {
   scouted_team_id: string;
   scouter_id: string | null;
   notes: string | null;
+  average_autonomous_pieces?: number | null;
+  average_teleop_pieces?: number | null;
   created_at: string;
 };
 
@@ -132,6 +134,13 @@ export type PitAnswer = {
   entry_id: string;
   question_id: string;
   answer: AnswerValue;
+};
+
+export type PitReportInput = Pick<PitEntry, 'average_autonomous_pieces' | 'average_teleop_pieces'> & {
+  teamNumber: number;
+  teamName?: string;
+  notes?: string;
+  answers: { questionId: string; answer: AnswerValue }[];
 };
 
 // ---- Match scouting ---------------------------------------------------------

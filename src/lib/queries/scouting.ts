@@ -13,9 +13,10 @@ import {
 } from '@/lib/demo';
 import { activeEventCode } from '@/lib/queries/settings';
 import type {
-  AnswerValue,
   CapabilityQuestion,
   PitAnswer,
+  PitEntry,
+  PitReportInput,
   ScoutedTeam,
   TeamScore,
 } from '@/lib/types';
@@ -69,10 +70,9 @@ export function useTeamScores() {
   });
 }
 
-export type EntryWithDetails = {
-  id: string;
-  notes: string | null;
-  created_at: string;
+export type EntryWithDetails = Pick<
+  PitEntry, 'id' | 'notes' | 'created_at' | 'average_autonomous_pieces' | 'average_teleop_pieces'
+> & {
   scouter: { full_name: string | null; avatar_url: string | null } | null;
   answers: PitAnswer[];
 };
@@ -95,7 +95,7 @@ export function useTeamDetail(teamId: string) {
       const { data: entries, error: entryErr } = await supabase
         .from('pit_scouting_entries')
         .select(
-          'id, notes, created_at, scouter:profiles(full_name, avatar_url), answers:pit_scouting_answers(id, entry_id, question_id, answer)'
+          '*, scouter:profiles(full_name, avatar_url), answers:pit_scouting_answers(id, entry_id, question_id, answer)'
         )
         .eq('scouted_team_id', team.id)
         .order('created_at', { ascending: false });
@@ -111,17 +111,10 @@ export function useTeamDetail(teamId: string) {
 
 // ---- Submit a pit scouting report ------------------------------------------
 
-export type SubmitPitInput = {
-  teamNumber: number;
-  teamName?: string;
-  notes?: string;
-  answers: { questionId: string; answer: AnswerValue }[];
-};
-
 export function useSubmitPitEntry() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: SubmitPitInput): Promise<{ teamId: string }> => {
+    mutationFn: async (input: PitReportInput): Promise<{ teamId: string }> => {
       if (isDemoMode()) return demoSubmitPitEntry(input);
       const uid = await currentUserId();
 
@@ -158,7 +151,13 @@ export function useSubmitPitEntry() {
 
       const { data: entry, error: entryErr } = await supabase
         .from('pit_scouting_entries')
-        .insert({ scouted_team_id: teamId, scouter_id: uid, notes: input.notes ?? null })
+        .insert({
+          scouted_team_id: teamId,
+          scouter_id: uid,
+          notes: input.notes ?? null,
+          ...(input.average_autonomous_pieces == null ? {} : { average_autonomous_pieces: input.average_autonomous_pieces }),
+          ...(input.average_teleop_pieces == null ? {} : { average_teleop_pieces: input.average_teleop_pieces }),
+        })
         .select('id')
         .single();
       if (entryErr) throw entryErr;

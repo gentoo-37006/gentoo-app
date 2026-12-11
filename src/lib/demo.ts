@@ -11,6 +11,7 @@ import type {
   PicklistTier,
   PitAnswer,
   PitEntry,
+  PitReportInput,
   PitShift,
   Priority,
   Profile,
@@ -131,6 +132,8 @@ const DEMO_STANDINGS: OfficialStats[] = [
   { official_rank: 5, official_wins: 5, official_losses: 4, official_ties: 0, official_avg_points: 121.3 },
 ];
 
+const RETIRED_PIT_QUESTIONS = new Set(['q-auto', 'q-high', 'q-climb']);
+
 function seedWorkspace(): DemoWorkspace {
   const timestamp = now();
   const questions: CapabilityQuestion[] = [
@@ -138,13 +141,15 @@ function seedWorkspace(): DemoWorkspace {
     ['q-high', 'Can place specimens on the high chamber?', 'TeleOp', 3],
     ['q-climb', 'Can climb consistently?', 'Endgame', 3],
     ['q-drive', 'Has reliable drivetrain control?', 'Drive team', 2],
+    ['q-auto-routine', 'Has a working autonomous routine?', 'Autonomous', 2],
+    ['q-defense', 'Can play effective defense?', 'Tele-Op', 1],
   ].map(([qid, prompt, category, weight], index) => ({
     id: qid as string,
     prompt: prompt as string,
     category: category as string,
-    weight: weight as number,
+    weight: RETIRED_PIT_QUESTIONS.has(qid as string) ? 0 : weight as number,
     sort_order: index + 1,
-    active: true,
+    active: !RETIRED_PIT_QUESTIONS.has(qid as string),
     created_at: timestamp,
   }));
 
@@ -174,13 +179,15 @@ function seedWorkspace(): DemoWorkspace {
     scouted_team_id: team.id,
     scouter_id: [DEMO_ADMIN_ID, DEMO_SCOUTER_ID, DEMO_PIT_ID][index],
     notes: ['Clean wiring and compact intake.', 'Ask about spare slides.', 'Bring strategist to watch match 3.'][index],
+    average_autonomous_pieces: [8.5, 5, null][index],
+    average_teleop_pieces: [21, 17.5, null][index],
     created_at: daysFromNow(-index, 13),
   }));
 
   const answerGrid: AnswerValue[][] = [
-    ['yes', 'yes', 'yes', 'yes'],
-    ['yes', 'yes', 'no', 'yes'],
-    ['no', 'yes', 'did_not_see', 'yes'],
+    ['yes', 'yes', 'yes', 'yes', 'yes', 'no'],
+    ['yes', 'yes', 'no', 'yes', 'yes', 'yes'],
+    ['no', 'yes', 'did_not_see', 'yes', 'did_not_see', 'no'],
   ];
   const pitAnswers: PitAnswer[] = pitEntries.flatMap((entry, row) =>
     questions.map((q, col) => ({
@@ -379,6 +386,11 @@ export async function getDemoWorkspace(): Promise<DemoWorkspace> {
     parsed?.seededAt != null &&
     Date.now() - new Date(parsed.seededAt).getTime() < MAX_SEED_AGE_MS;
   workspace = fresh ? parsed : seedWorkspace();
+  workspace.capabilityQuestions = workspace.capabilityQuestions.map((question) =>
+    RETIRED_PIT_QUESTIONS.has(question.id) && question.weight !== 0
+      ? { ...question, active: false, weight: 0 }
+      : question
+  );
   await persist();
   return workspace;
 }
@@ -457,6 +469,8 @@ export async function demoTeamDetail(teamId: string) {
       return {
         id: entry.id,
         notes: entry.notes,
+        average_autonomous_pieces: entry.average_autonomous_pieces,
+        average_teleop_pieces: entry.average_teleop_pieces,
         created_at: entry.created_at,
         scouter: scouter ? { full_name: scouter.full_name, avatar_url: scouter.avatar_url } : null,
         answers: db.pitAnswers.filter((a) => a.entry_id === entry.id),
@@ -465,12 +479,7 @@ export async function demoTeamDetail(teamId: string) {
   return { team, entries };
 }
 
-export async function demoSubmitPitEntry(input: {
-  teamNumber: number;
-  teamName?: string;
-  notes?: string;
-  answers: { questionId: string; answer: AnswerValue }[];
-}) {
+export async function demoSubmitPitEntry(input: PitReportInput) {
   const db = await getDemoWorkspace();
   let team = db.scoutedTeams.find((t) => t.team_number === input.teamNumber);
   if (!team) {
@@ -499,6 +508,8 @@ export async function demoSubmitPitEntry(input: {
     scouted_team_id: team.id,
     scouter_id: DEMO_USER_ID,
     notes: input.notes ?? null,
+    average_autonomous_pieces: input.average_autonomous_pieces ?? null,
+    average_teleop_pieces: input.average_teleop_pieces ?? null,
     created_at: now(),
   };
   db.pitEntries.push(entry);
