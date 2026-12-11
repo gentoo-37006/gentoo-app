@@ -27,7 +27,6 @@ import {
 } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import * as Updates from 'expo-updates';
 import { Stack, ThemeProvider, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -39,7 +38,6 @@ import { Providers } from '@/components/providers';
 import { UpdateBanner } from '@/components/update-banner';
 import { useAuth } from '@/lib/auth';
 import { useDatabaseRealtime } from '@/lib/use-database-realtime';
-import { canReloadNativeUpdate } from '@/lib/native-update-policy';
 import { appReturnTo } from '@/lib/app-links';
 import { useHomeRoute } from '@/lib/use-home-route';
 
@@ -168,32 +166,6 @@ export default function RootLayout() {
   );
 }
 
-function useNativeUpdates(pathname: string) {
-  React.useEffect(() => {
-    if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled || !canReloadNativeUpdate(pathname)) return;
-
-    let cancelled = false;
-
-    async function checkForUpdate() {
-      try {
-        const update = await Updates.checkForUpdateAsync();
-        if (cancelled || !update.isAvailable) return;
-
-        await Updates.fetchUpdateAsync();
-        if (!cancelled) await Updates.reloadAsync();
-      } catch (error) {
-        console.warn('[updates] check failed', error);
-      }
-    }
-
-    checkForUpdate();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
-}
-
 /**
  * Renders the navigator and enforces the auth gate: unauthenticated users land
  * on sign-in, signed-in-but-unapproved users on the pending screen, and
@@ -228,7 +200,6 @@ function RootNavigator({
   const home = useHomeRoute(
     onHome && !initializing && isConfigured && !!session && profile?.status === 'approved'
   );
-  useNativeUpdates(pathname);
   const searchParams = useGlobalSearchParams();
   const returnTo = appReturnTo(searchParams.returnTo);
   const router = useRouter();

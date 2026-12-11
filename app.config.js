@@ -1,5 +1,6 @@
 const fs = require('fs');
 const packageJson = require('./package.json');
+const { buildCommit } = require('./scripts/commit');
 
 // Firebase config for Android push (FCM). Wired only when present so Android
 // builds still succeed before Firebase is set up (they just won't have push);
@@ -83,6 +84,9 @@ module.exports = ({ config }) => {
     extra: {
       ...config.extra,
       appVersion,
+      // The commit this build or update was made from. Settings shows it, and
+      // the update banner compares it with the newest deploy.
+      commit: buildCommit(),
     },
   };
 };

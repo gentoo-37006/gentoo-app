@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { WhatsNewModal } from '@/components/whats-new';
-import { APP_VERSION } from '@/lib/app-version';
+import { APP_BUILD_LABEL } from '@/lib/app-version';
 import { useAuth } from '@/lib/auth';
 import { timeAgo } from '@/lib/format';
 import { useSyncFTCScout } from '@/lib/queries/ftcscout';
@@ -283,7 +283,7 @@ export default function SettingsScreen() {
         <CardContent className="gap-1">
           <Text variant="muted">© 2026 Gentoo Robotics. All rights reserved.</Text>
           <Text variant="muted">Yan, Max, Radean, and Ethan</Text>
-          <Text variant="muted">Version {APP_VERSION}</Text>
+          <Text variant="muted">{APP_BUILD_LABEL}</Text>
           <View className="pt-2">
             <Button
               variant="outline"

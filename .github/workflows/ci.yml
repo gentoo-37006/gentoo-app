@@ -18,3 +18,42 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+  # Every commit on main is deployed. Render rebuilds the website by itself
+  # (render.yaml, autoDeployTrigger); this job sends the same commit to the
+  # installed iOS and Android apps as an over-the-air update. It runs only when
+  # the checks pass, so a commit that fails them never reaches a phone.
+  #
+  # The update lands on builds whose runtime version matches RUNTIME_VERSION in
+  # app.config.js. A commit that changes native code must bump it (see AGENTS.md).
+  phone-update:
+    needs: checks
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # One at a time, oldest first; a newer commit waiting replaces an older one waiting.
+    concurrency:
+      group: phone-update
+      cancel-in-progress: false
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_GROQ_API_KEY: ${{ secrets.EXPO_PUBLIC_GROQ_API_KEY }}
+      COMMIT_SUBJECT: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      # Fails here rather than sending phones an app that cannot reach the backend.
+      - run: node scripts/check-public-env.js
+      - name: Publish the update
+        run: |
+          npx --yes eas-cli@latest update \
+            --channel production \
+            --environment production \
+            --platform all \
+            --message "$(printf '%s' "$COMMIT_SUBJECT" | head -n 1 | cut -c1-200)" \
+            --non-interactive

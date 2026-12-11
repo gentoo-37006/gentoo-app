@@ -1,20 +1,19 @@
 // Writes dist/app/version.json after `expo export`, so the running web app can poll
 // it and detect when a newer build has been deployed.
 //
-// The identifier matches what the client bakes in (see src/lib/env.ts):
-//   - beta builds set EXPO_PUBLIC_COMMIT_SHA -> id is the commit SHA
-//   - release builds leave it unset          -> id is the app version
-// so the client compares like-for-like and never false-positives across channels.
+// Every deploy is one commit, so the identifier is the commit the build was made
+// from: the same value app.config.js bakes into the app (see scripts/commit.js).
+// The app version is the fallback for a build made where git is not available.
 const fs = require('fs');
 const path = require('path');
 
 const packageJson = require('../package.json');
+const { buildCommit } = require('./commit');
 
-const commit = process.env.EXPO_PUBLIC_COMMIT_SHA || '';
-const configuredChannel = process.env.EXPO_PUBLIC_RELEASE_CHANNEL || '';
+const commit = buildCommit();
 const appVersion = packageJson.version || '0.0.0';
 const version = appVersion.split('-')[0];
-const channel = configuredChannel === 'beta' || commit ? 'beta' : 'release';
+const channel = process.env.EXPO_PUBLIC_RELEASE_CHANNEL === 'beta' ? 'beta' : 'release';
 const id = commit || version;
 
 const manifest = { channel, id, commit, version, appVersion, builtAt: new Date().toISOString() };

@@ -122,12 +122,23 @@ values from EAS secrets / environment variables instead.
   pure (`src/lib/live-event.ts`, tested). Offline on robot Wi-Fi the fetch fails and the screen
   keeps the synced copy. Rankings come from GraphQL, whose stats type is named after the season
   (`TeamEventStats2026`); the REST teams endpoint no longer carries stats.
-- **Over-the-air updates and versions**: `RUNTIME_VERSION` in `app.config.js` decides which
-  installed builds an `eas update` reaches, and is separate from the app version. A release
-  that only changes JavaScript bumps `package.json` and leaves it alone, so phones already
-  out there take the update and show the new version (`APP_VERSION` reads the running
-  update's config). A release with native changes must bump it to the new version, or the
-  update lands on builds that cannot run it.
+- **Every commit on main is deployed; the app shows its commit, not a version**: Render
+  rebuilds the website on each commit (`render.yaml`, `autoDeployTrigger: commit`), and the
+  `phone-update` job in `.github/workflows/ci.yml` sends the same commit to installed phones
+  with `eas update` once the checks pass (needs the `EXPO_TOKEN` repository secret). So a push
+  to main is a release: there is no version bump and no manual deploy. `scripts/commit.js`
+  resolves the commit; `app.config.js` bakes it into `extra.commit` (`APP_COMMIT` in
+  `src/lib/app-version.ts`, shown in Settings) and `scripts/write-version.js` publishes it in
+  `/app/version.json`. `useAppUpdate()` (`src/lib/app-update.ts`) checks every minute and on
+  return to the app: web compares its commit with `version.json`, phones ask expo-updates and
+  download the update. `UpdateBanner` then asks the user to reload; nothing reloads by itself,
+  and the banner stays off the Driver Station. `package.json`'s version is now only the store
+  version of native builds and the tag "What's new" looks up.
+- **Runtime version**: `RUNTIME_VERSION` in `app.config.js` decides which installed builds an
+  `eas update` reaches. A commit that changes native code (a new or upgraded native module, an
+  Expo SDK upgrade, a change under `modules/`, `app.json` plugins or permissions) must bump it
+  in that same commit, or the automatic update lands on builds that cannot run it. Phones then
+  need a new build from the store or the APK.
 - **Task notes** are edited in place with Tiptap (`src/components/notes-editor/`). The editor
   is an Expo DOM component (`'use dom'`): inline on web, a WebView (react-native-webview) on
   iOS/Android, so native needs a new build, not an EAS update. Notes stay markdown; underline

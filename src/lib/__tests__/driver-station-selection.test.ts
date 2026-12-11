@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { opModesForCategory, selectedOpModeForCategory } from '../driver-station/opmode-selection';
-import { canReloadNativeUpdate } from '../native-update-policy';
+import { canOfferUpdate } from '../native-update-policy';
 
 const opModes = [
   { name: 'Auto', flavor: 'AUTONOMOUS', group: '' },
@@ -20,7 +20,7 @@ describe('Driver Station selection', () => {
     expect(selectedOpModeForCategory([], 'TELEOP', 'Drive')).toBeNull();
   });
   it('does not reload a native update while Driver Station is open', () => {
-    expect(canReloadNativeUpdate('/driver-station')).toBe(false);
-    expect(canReloadNativeUpdate('/')).toBe(true);
+    expect(canOfferUpdate('/driver-station')).toBe(false);
+    expect(canOfferUpdate('/')).toBe(true);
   });
 });

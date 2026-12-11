@@ -2,12 +2,13 @@
 # Render → New → Blueprint → connect this repo. Enter the EXPO_PUBLIC_* values
 # (sync: false) when prompted; they are baked into the web bundle at build time.
 services:
-  # Production site. Does NOT redeploy on every push — deploy manually from the
-  # Render dashboard when you want to cut a release.
+  # Production site. Redeploys on every commit to main. The build bakes in the
+  # commit it was made from (scripts/commit.js reads RENDER_GIT_COMMIT), which is
+  # what the app shows in Settings and what the update banner compares.
   - type: web
     name: gentoo-web
     runtime: static
-    autoDeploy: false
+    autoDeployTrigger: commit
     buildCommand: npm ci && npm run export:web
     staticPublishPath: dist
     # version.json drives the in-app update banner; never cache it so the client
