@@ -92,54 +92,50 @@
   <rect x="16" y="16" width="1168" height="768" fill="url(#board)" />
   <rect x="16" y="16" width="1168" height="768" fill="url(#paper-grain)" />
 
-  <g fill="url(#rhinestones)" stroke="#e6d0b8" stroke-width=".75" aria-label="GENTOO">
-    <g transform="translate(162 0) scale(.89 1) translate(-162 0)">
-      <path d="M303 238h-50v-21c0-13-7-20-20-20-15 0-23 12-23 37v192c0 22 8 32 23 32 13 0 21-8 21-23v-44h-24v-45h74v153h-34l-7-21c-12 19-29 28-50 28-34 0-51-27-51-69V227c0-46 23-70 69-70 49 0 72 27 72 69Z" />
-      <path d="M319 162h116v43h-62v95h52v45h-52v112h62v43H319Z" />
-      <path d="M450 162h51l33 179V162h42v338h-49l-34-179v179h-43Z" />
-      <path d="M591 162h130v46h-41v292h-48V208h-41Z" />
-    </g>
-    <path id="letter-o" fill-rule="evenodd" d="M752 192a85 154 0 1 0 0 308 85 154 0 1 0 0-308Zm0 27a60 127 0 1 1 0 254 60 127 0 1 1 0-254Z" />
-    <use href="#letter-o" x="185" />
+  <!-- All six block letters use the same 139 × 338 grid and 46-unit stems. -->
+  <g transform="translate(157 162)" fill="url(#rhinestones)" stroke="#e6d0b8" stroke-width=".75" aria-label="GENTOO">
+    <path d="M139 95H93V75c0-20-8-29-23-29-16 0-24 11-24 34v178c0 24 8 34 24 34 15 0 23-9 23-29v-53H70v-46h69v174h-31l-7-19c-11 13-25 19-44 19C19 338 0 314 0 270V68C0 22 24 0 70 0c45 0 69 24 69 68Z" />
+    <path transform="translate(149 0)" d="M0 0h139v46H46v99h77v46H46v101h93v46H0Z" />
+    <path transform="translate(298 0)" d="M0 0h46l47 202V0h46v338H93L46 136v202H0Z" />
+    <path transform="translate(447 0)" d="M0 0h139v46H92v292H46V46H0Z" />
+    <path id="letter-o" transform="translate(596 0)" fill-rule="evenodd" d="M69.5 0C114 0 139 29 139 77v184c0 48-25 77-69.5 77S0 309 0 261V77C0 29 25 0 69.5 0ZM69.5 46C54 46 46 57 46 77v184c0 20 8 31 23.5 31S93 281 93 261V77c0-20-8-31-23.5-31Z" />
+    <use href="#letter-o" x="149" />
   </g>
   <text x="600" y="608" fill="#ede0d3" font-family="Segoe UI Light, Helvetica Neue, Arial, sans-serif"
     font-size="90" font-weight="300" font-style="italic" text-anchor="middle" textLength="300" lengthAdjust="spacingAndGlyphs">#37006</text>
 
-  <g class="note" transform="translate(241 104) rotate(5)">
+  <g class="note" transform="translate(235 96) rotate(2)">
     <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
     <text y="-17"><tspan x="0">Use more</tspan><tspan x="0" dy="21">public</tspan><tspan x="0" dy="21">transport</tspan></text>
   </g>
-  <g class="note" transform="translate(392 94) rotate(-9)">
-    <use href="#short-note" fill="url(#pink)" filter="url(#shadow)" />
-    <use href="#note-fold" transform="translate(0 -14)" />
-    <text y="-2"><tspan x="0">Buy local</tspan><tspan x="0" dy="21">food</tspan></text>
-  </g>
-  <g class="note" transform="translate(661 108) rotate(-6)">
+  <g class="note" transform="translate(650 88) rotate(-20) scale(.92)">
     <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <path d="M-61-61H61v14q-58-7-122 2Z" fill="url(#fold)" />
     <text y="-2"><tspan x="0">Compost</tspan><tspan x="0" dy="21">food :D</tspan></text>
   </g>
-  <g class="note compact" transform="translate(860 101) rotate(17)">
+  <g class="note compact" transform="translate(865 103) rotate(17)">
     <use href="#short-note" fill="url(#blue)" filter="url(#shadow)" />
-    <text y="-14"><tspan x="0">Bring reusable</tspan><tspan x="0" dy="17">shopping bags</tspan><tspan x="0" dy="17">:&gt;</tspan></text>
+    <text y="-5"><tspan x="0">Using reusable</tspan><tspan x="0" dy="18">shopping bags :)</tspan></text>
   </g>
-  <g class="note" transform="translate(1093 161) rotate(5)">
+  <g class="note" transform="translate(1110 232) rotate(7)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
-    <text y="-9">Fly less</text>
-    <path class="doodle" d="M-19 13 15 4q5-1 4 2l-9 8 5 11-3 3-9-9-11 5-9-5 3-3 7 2 5-4-17 1Z" />
+    <text y="-15">Fly less</text>
+    <path class="doodle" d="M-21 23C-12 13 2 5 15 4q9-1 5 5C13 21-6 31-22 28Zm14-10L-28 2q-3-3 1-3l30 8m0 16 14 20 6-1L13 17m-31 4 5 4" />
   </g>
-  <g class="note" transform="translate(89 238) rotate(-4)">
-    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
-    <use href="#note-fold" />
-    <text y="6">CARPOOL!</text>
+  <g class="note" transform="translate(91 236) rotate(-4)">
+    <path d="M-60-53H61Q69-26 50 2 22 40-64 55Q-60 12-60-53Z" fill="url(#pink)" filter="url(#shadow)" />
+    <text y="-1">CARPOOL!</text>
+    <path class="doodle" d="m-47-20-5-4m12 0-2-7m86 10 6-5m-90 37-5 4m14-2-3 5" stroke-opacity=".52" />
+    <path class="doodle" d="m15 13 3-4h10l4 4v5H15Zm4 5v2m9-2v2" />
   </g>
-  <g class="note" transform="translate(98 407) rotate(-9)">
+  <g class="note" transform="translate(89 417) rotate(-9)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
     <text y="-22"><tspan x="0">Public</tspan><tspan x="0" dy="21">Transport</tspan></text>
     <use class="doodle" href="#smile" y="20" />
   </g>
-  <g class="note compact" transform="translate(1105 376) rotate(-5)">
+  <g class="note compact" transform="translate(1111 369) rotate(-5)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
-    <text y="-15"><tspan x="0">We can use our</tspan><tspan x="0" dy="17">intelligence …</tspan><tspan x="0" dy="17">smarter</tspan></text>
+    <text y="-15"><tspan x="0">We can use</tspan><tspan x="0" dy="17">our heating and</tspan><tspan x="0" dy="17">cooling smarter</tspan></text>
   </g>
   <g class="note" transform="translate(147 569) rotate(-25)">
     <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
@@ -149,6 +145,7 @@
     <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
     <text y="-17"><tspan x="0">Use your head</tspan><tspan x="0" dy="18">instead of AI</tspan></text>
     <use class="doodle" href="#smile" y="24" />
+    <path class="doodle" d="m-5 14-3-5m8 4 1-6m4 7 4-4" />
   </g>
   <g class="note" transform="translate(822 576) rotate(-8)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
@@ -157,18 +154,18 @@
   <g class="note" transform="translate(955 576) rotate(7)">
     <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
     <use href="#note-fold" />
-    <text y="6">Use less AI</text>
+    <text y="-2"><tspan x="0">Use less</tspan><tspan x="0" dy="21">AI</tspan></text>
   </g>
-  <g class="note" transform="translate(1099 522) rotate(-15)">
+  <g class="note" transform="translate(1099 532) rotate(-15)">
     <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
-    <text y="-3"><tspan x="0">Don’t use</tspan><tspan x="0" dy="21">car</tspan></text>
+    <text y="-17"><tspan x="0">Don’t</tspan><tspan x="0" dy="21">use</tspan><tspan x="0" dy="21">car</tspan></text>
   </g>
   <g class="note" transform="translate(334 671) rotate(-5)">
     <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
     <text y="-22"><tspan x="0">Buy less</tspan><tspan x="0" dy="21">fast fashion</tspan></text>
     <path class="doodle" d="m-20 20 12-11h4l4 6 4-6h4l12 11-6 7-5-4v14H-9V23l-5 4Z" />
   </g>
-  <g class="note" transform="translate(219 730) rotate(9)">
+  <g class="note" transform="translate(219 722) rotate(9)">
     <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
     <use href="#note-fold" />
     <text y="-22"><tspan x="0">Air-Dry</tspan><tspan x="0" dy="21">Laundry</tspan></text>
@@ -178,13 +175,13 @@
     <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
     <text y="-21"><tspan x="0">Turn off lights</tspan><tspan x="0" dy="17">when you</tspan><tspan x="0" dy="17">don’t need</tspan><tspan x="0" dy="17">them</tspan></text>
   </g>
-  <g class="note compact" transform="translate(649 704) rotate(-1)">
+  <g class="note compact" transform="translate(649 696) rotate(-1)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
-    <text y="-13"><tspan x="0">Reduce</tspan><tspan x="0" dy="17">consumption</tspan><tspan x="0" dy="17">of red meat!</tspan></text>
+    <text y="-15"><tspan x="0">Reshape</tspan><tspan x="0" dy="18">entertainment</tspan><tspan x="0" dy="18">- no/less tech!</tspan></text>
   </g>
-  <g class="note" transform="translate(787 714) rotate(2)">
+  <g class="note" transform="translate(787 727) rotate(2) scale(.9)">
     <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
-    <text y="-10">Plant trees</text>
+    <text y="-23"><tspan x="0">Plant</tspan><tspan x="0" dy="20">trees</tspan></text>
     <path class="doodle" d="M-2 36V23h-8l-7-5 5-7 7-3 4-4 9 2 4 5 5 4-2 6-8 3H3v12Z" />
   </g>
   <g class="note" transform="translate(939 707) rotate(-3)">

@@ -1,18 +1,41 @@
 [
   {
     "id": "gentoo-billboard",
-    "title": "Gentoo",
-    "date": "00/00/0000",
-    "location": "8101 Leslie",
-    "description": "wdwd",
+    "title": "Green Table Talk",
+    "date": "2026/12/09",
+    "location": "Richmond Hill Central Library",
+    "description": "Our team hosted Green Table Talk at Richmond Hill Central Branch Library to learn about how our community thinks about biodiversity and preach about climate action.",
     "cover": { "type": "billboard" },
     "media": [
       {
         "type": "image",
         "src": "/events/gentoo-billboard.webp",
         "alt": "Gentoo Robotics billboard",
-        "before-label": "HI",
+        "before-label": "We followed a central prompt: “How do you think we can locally reduce carbon footprint?” People wrote their ideas on sticky notes and posted them to this shared board.",
         "after-label": ""
+      },
+      {
+        "type": "image",
+        "src": "/events/green-table-talk.webp",
+        "alt": "Gentoo Green Table Talk",
+        "before-label": "",
+        "after-label": ""
+      }
+    ]
+  },
+   {
+    "id": "bots-brews",
+    "title": "Bots & Brews",
+    "date": "2026/12/10",
+    "location": "Online",
+    "description": "Gentoo Robotics hosted a province-wide seminar for FTC teams. Individuals who aren’t part of the FIRST community also attended, in hopes of learning more about the workings of FTC.",
+    "media": [
+      {
+        "type": "image",
+        "src": "/events/botsbrews.webp",
+        "alt": "botsbrews",
+        "before-label": "",
+        "after-label": "We discussed topics relating to:\n• The design and programming aspects of the game.\n• Effective outreach ideas to interact with the STEAM community.\n• Outreach opportunities with FLL teams.\n• Overcoming internal team struggles.\n• Obtainment of sponsors and fundraising initiatives."
       }
     ]
   }

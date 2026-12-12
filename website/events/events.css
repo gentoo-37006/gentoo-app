@@ -9,12 +9,7 @@
 
 .event-status { margin: 0 0 16px; line-height: 1.5; }
 
-.event-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
-  align-items: start;
-  gap: 20px;
-}
+#event-list > .event-card + .event-card { margin-top: 36px; }
 
 .event-card {
   min-width: 0;
