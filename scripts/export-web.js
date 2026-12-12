@@ -1,6 +1,7 @@
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { readEventsPage } = require('./events-page');
 
 const projectRoot = path.resolve(__dirname, '..');
 // In-process transforms avoid Metro's intermittent Windows worker crashes.
@@ -28,6 +29,8 @@ for (const entry of entries) {
   fs.renameSync(path.join(dist, entry), path.join(app, entry));
 }
 fs.cpSync(path.join(projectRoot, 'website'), dist, { recursive: true });
+const eventsDir = path.join(dist, 'events');
+fs.writeFileSync(path.join(eventsDir, 'index.html'), readEventsPage(eventsDir));
 
 // The scouting-card page (/allianceinfo/<team>) is plain HTML with no bundler,
 // so it cannot have the public Supabase settings inlined the way the app does.

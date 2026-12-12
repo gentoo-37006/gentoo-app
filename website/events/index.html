@@ -25,49 +25,26 @@
     </header>
     <main class="container events">
       <h1>Events</h1>
+      <p class="event-status" id="event-status" role="status" hidden></p>
       <div class="event-list" id="event-list">
-        <article class="event-card" id="gentoo-billboard">
-          <section class="billboard-frame" aria-labelledby="billboard-name">
-            <div class="billboard">
-              <h2 class="billboard-name" id="billboard-name">GENT<span class="billboard-ovals">OO</span></h2>
-              <p class="billboard-number">#37006</p>
-              <ul class="sticky-notes" aria-label="Messages from the billboard">
-                <li class="note note-yellow" style="--x: 14%; --y: 4%; --tilt: 5deg; --ratio: 1.08">Use more public transport</li>
-                <li class="note note-pink note-curled" style="--x: 27%; --y: 4%; --tilt: -9deg; --ratio: 1.3">Buy local food</li>
-                <li class="note note-pink" style="--x: 50%; --y: 4%; --tilt: -6deg">Compost food :D</li>
-                <li class="note note-blue note-long" style="--x: 67%; --y: 5%; --tilt: 17deg; --ratio: 1.3">Bring reusable shopping bags :&gt;</li>
-                <li class="note note-blue" style="--x: 87%; --y: 11%; --tilt: 5deg">Fly less <span class="doodle" aria-hidden="true">✈︎</span></li>
-                <li class="note note-pink note-curled" style="--x: 1%; --y: 21%; --tilt: -4deg">CARPOOL!</li>
-                <li class="note note-blue" style="--x: 1.8%; --y: 43%; --tilt: -9deg">Public Transport <span class="doodle" aria-hidden="true">☺</span></li>
-                <li class="note note-blue note-long" style="--x: 88%; --y: 39%; --tilt: -5deg">We can use our intelligence … smarter</li>
-                <li class="note note-yellow" style="--x: 6%; --y: 64%; --tilt: -25deg">Be healthy</li>
-                <li class="note note-pink note-long" style="--x: 20.5%; --y: 64.5%; --tilt: -4deg">Use your head instead of AI <span class="doodle" aria-hidden="true">☺</span></li>
-                <li class="note note-blue" style="--x: 63.8%; --y: 65%; --tilt: -8deg">Waste less food</li>
-                <li class="note note-pink note-curled" style="--x: 75.2%; --y: 65%; --tilt: 7deg">Use less AI</li>
-                <li class="note note-yellow" style="--x: 87.5%; --y: 58%; --tilt: -15deg">Don’t use car</li>
-                <li class="note note-yellow" style="--x: 22%; --y: 77.4%; --tilt: -5deg">Buy less fast fashion <span class="doodle doodle-shirt" aria-hidden="true"></span></li>
-                <li class="note note-pink note-curled" style="--x: 12.2%; --y: 85%; --tilt: 9deg">Air-Dry Laundry <span class="doodle doodle-pants" aria-hidden="true"></span></li>
-                <li class="note note-yellow note-long" style="--x: 35.5%; --y: 82%; --tilt: -7deg">Turn off lights when you don’t need them</li>
-                <li class="note note-blue note-long" style="--x: 49%; --y: 81.6%; --tilt: -1deg">Reduce consumption of red meat!</li>
-                <li class="note note-blue" style="--x: 60.8%; --y: 83%; --tilt: 2deg">Plant trees <span class="doodle doodle-tree" aria-hidden="true"></span></li>
-                <li class="note note-yellow" style="--x: 73.8%; --y: 82%; --tilt: -3deg">WALK<br />DON’T<br />DRIVE!!!</li>
-              </ul>
-              <span class="ribbon ribbon-top-left" aria-hidden="true"></span>
-              <span class="ribbon ribbon-top-right" aria-hidden="true"></span>
-              <span class="ribbon ribbon-bottom-left" aria-hidden="true"></span>
-              <span class="ribbon ribbon-bottom-right" aria-hidden="true"></span>
-            </div>
-          </section>
+        <!-- event-cards:start -->
+        <article class="event-card">
+          <button type="button" class="event-summary" aria-haspopup="dialog" aria-controls="event-dialog" aria-labelledby="billboard-title">
+            <span class="event-card-title" id="billboard-title">Gentoo billboard</span>
+            <span class="event-cover">
+              <img class="billboard-image" src="/events/billboard.svg" width="1200" height="800" alt="GENTOO #37006 surrounded by handwritten sticky notes about sustainability" />
+            </span>
+          </button>
         </article>
+        <!-- event-cards:end -->
       </div>
-      <template id="event-details">
-        <div class="event-details">
-          <h2 data-field="title"></h2>
-          <p class="event-meta" data-field="date"></p>
-          <p class="event-meta" data-field="location"></p>
-          <p class="event-description" data-field="description"></p>
+      <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-dialog-title">
+        <div class="event-dialog-header">
+          <h2 id="event-dialog-title"></h2>
+          <button class="event-dialog-close" type="button" autofocus>Close</button>
         </div>
-      </template>
+        <div class="event-dialog-body" role="region" aria-label="Event details" tabindex="0"></div>
+      </dialog>
     </main>
     <footer>
       <div class="container footer-inner">

@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title description">
+  <title id="title">GENTOO #37006</title>
+  <desc id="description">Rhinestone lettering surrounded by colourful handwritten sticky notes about sustainability on a dark board.</desc>
+  <defs>
+    <linearGradient id="wood" x2="1" y2=".3">
+      <stop stop-color="#a56641" />
+      <stop offset=".35" stop-color="#63351e" />
+      <stop offset=".67" stop-color="#b67344" />
+      <stop offset="1" stop-color="#7e462c" />
+    </linearGradient>
+    <pattern id="wood-grain" width="19" height="35" patternUnits="userSpaceOnUse" patternTransform="rotate(7)">
+      <path d="M2 0v35m9-35v35" stroke="#402216" stroke-opacity=".23" />
+      <path d="M5 0v35m12-35v35" stroke="#e3aa71" stroke-opacity=".18" />
+    </pattern>
+    <radialGradient id="board" cx=".7" cy=".26" r=".83">
+      <stop stop-color="#362b27" />
+      <stop offset="1" stop-color="#211b1a" />
+    </radialGradient>
+    <pattern id="paper-grain" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <path d="M0 1h4" stroke="#fff" stroke-opacity=".025" />
+    </pattern>
+    <radialGradient id="stone" cx=".37" cy=".31" r=".67">
+      <stop stop-color="#fffdf8" />
+      <stop offset=".28" stop-color="#fcebd5" />
+      <stop offset=".61" stop-color="#a08672" />
+      <stop offset=".84" stop-color="#e8d1bb" />
+      <stop offset="1" stop-color="#8a7264" />
+    </radialGradient>
+    <pattern id="rhinestones" width="9" height="9" patternUnits="userSpaceOnUse">
+      <rect width="9" height="9" fill="#bca68d" />
+      <circle cx="4.5" cy="4.5" r="4.13" fill="url(#stone)" />
+      <circle cx="3.4" cy="3.25" r="1.03" fill="#fff9ee" />
+    </pattern>
+    <linearGradient id="yellow" x2=".84" y2="1">
+      <stop stop-color="#f8d791" />
+      <stop offset="1" stop-color="#e3ba66" />
+    </linearGradient>
+    <linearGradient id="pink" x2=".84" y2="1">
+      <stop stop-color="#faa995" />
+      <stop offset="1" stop-color="#dc917a" />
+    </linearGradient>
+    <linearGradient id="blue" x2=".84" y2="1">
+      <stop stop-color="#7bd1ed" />
+      <stop offset="1" stop-color="#66acc7" />
+    </linearGradient>
+    <linearGradient id="fold" x2=".8" y2="1">
+      <stop stop-color="#fff7ec" stop-opacity=".55" />
+      <stop offset="1" stop-color="#ffdacc" stop-opacity=".08" />
+    </linearGradient>
+    <linearGradient id="blue-ribbon" x2="1" y2=".72">
+      <stop stop-color="#292754" />
+      <stop offset=".25" stop-color="#7578d8" />
+      <stop offset=".38" stop-color="#e7e3ff" />
+      <stop offset=".46" stop-color="#6668ca" />
+      <stop offset=".68" stop-color="#272650" />
+      <stop offset=".85" stop-color="#9f99ee" />
+      <stop offset="1" stop-color="#47448e" />
+    </linearGradient>
+    <linearGradient id="pink-ribbon" x2="1" y2=".72">
+      <stop stop-color="#512052" />
+      <stop offset=".25" stop-color="#a75c9d" />
+      <stop offset=".38" stop-color="#f9daee" />
+      <stop offset=".46" stop-color="#bd76ac" />
+      <stop offset=".68" stop-color="#552350" />
+      <stop offset=".85" stop-color="#d699c9" />
+      <stop offset="1" stop-color="#872f72" />
+    </linearGradient>
+    <filter id="shadow" x="-.3" y="-.3" width="1.7" height="1.8" color-interpolation-filters="sRGB">
+      <feDropShadow dx="2" dy="6" stdDeviation="4" flood-color="#0b0503" flood-opacity=".61" />
+    </filter>
+    <rect id="square-note" x="-61" y="-61" width="122" height="122" rx="1.5" />
+    <rect id="short-note" x="-61" y="-47" width="122" height="94" rx="1.5" />
+    <path id="note-fold" d="M31 61Q58 51 61 31v28q0 2-2 2z" fill="url(#fold)" />
+    <g id="smile">
+      <circle r="10.5" />
+      <path d="M-3.8-3.8h.2m7.2 0h.2m-8.6 6.3q5.1 6.2 10.2 0" />
+    </g>
+    <g id="ribbon" fill-rule="evenodd">
+      <path d="M-33-9C-37-31-8-43 12-34C30-26 25-7 13 3C0 14-28 12-33-9ZM-22-12C-21-1-6 3 7-5C16-12 13-23 2-26C-11-30-26-22-22-12Z" />
+      <path d="M-3-9C2-27 22-33 37-23C58-10 48 16 30 20C12 25-9 10-3-9ZM8-5C5 6 18 13 29 10C42 6 46-7 33-14C22-21 12-17 8-5Z" />
+      <path d="M-28 2C-9-8 12 0 13 17C15 36-13 45-30 32C-43 22-41 9-28 2ZM-24 12C-31 17-29 23-21 27C-13 32 1 28 2 19C2 10-14 7-24 12Z" />
+    </g>
+  </defs>
+  <style>
+    .note { fill: #30231f; font: 17px "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; text-anchor: middle; }
+    .compact { font-size: 14px; }
+    .doodle { fill: none; stroke: #30231f; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <rect width="1200" height="800" fill="url(#wood)" />
+  <rect width="1200" height="800" fill="url(#wood-grain)" />
+  <rect x="16" y="16" width="1168" height="768" fill="url(#board)" />
+  <rect x="16" y="16" width="1168" height="768" fill="url(#paper-grain)" />
+
+  <g fill="url(#rhinestones)" stroke="#e6d0b8" stroke-width=".75" aria-label="GENTOO">
+    <g transform="translate(162 0) scale(.89 1) translate(-162 0)">
+      <path d="M303 238h-50v-21c0-13-7-20-20-20-15 0-23 12-23 37v192c0 22 8 32 23 32 13 0 21-8 21-23v-44h-24v-45h74v153h-34l-7-21c-12 19-29 28-50 28-34 0-51-27-51-69V227c0-46 23-70 69-70 49 0 72 27 72 69Z" />
+      <path d="M319 162h116v43h-62v95h52v45h-52v112h62v43H319Z" />
+      <path d="M450 162h51l33 179V162h42v338h-49l-34-179v179h-43Z" />
+      <path d="M591 162h130v46h-41v292h-48V208h-41Z" />
+    </g>
+    <path id="letter-o" fill-rule="evenodd" d="M752 192a85 154 0 1 0 0 308 85 154 0 1 0 0-308Zm0 27a60 127 0 1 1 0 254 60 127 0 1 1 0-254Z" />
+    <use href="#letter-o" x="185" />
+  </g>
+  <text x="600" y="608" fill="#ede0d3" font-family="Segoe UI Light, Helvetica Neue, Arial, sans-serif"
+    font-size="90" font-weight="300" font-style="italic" text-anchor="middle" textLength="300" lengthAdjust="spacingAndGlyphs">#37006</text>
+
+  <g class="note" transform="translate(241 104) rotate(5)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="-17"><tspan x="0">Use more</tspan><tspan x="0" dy="21">public</tspan><tspan x="0" dy="21">transport</tspan></text>
+  </g>
+  <g class="note" transform="translate(392 94) rotate(-9)">
+    <use href="#short-note" fill="url(#pink)" filter="url(#shadow)" />
+    <use href="#note-fold" transform="translate(0 -14)" />
+    <text y="-2"><tspan x="0">Buy local</tspan><tspan x="0" dy="21">food</tspan></text>
+  </g>
+  <g class="note" transform="translate(661 108) rotate(-6)">
+    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <text y="-2"><tspan x="0">Compost</tspan><tspan x="0" dy="21">food :D</tspan></text>
+  </g>
+  <g class="note compact" transform="translate(860 101) rotate(17)">
+    <use href="#short-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-14"><tspan x="0">Bring reusable</tspan><tspan x="0" dy="17">shopping bags</tspan><tspan x="0" dy="17">:&gt;</tspan></text>
+  </g>
+  <g class="note" transform="translate(1093 161) rotate(5)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-9">Fly less</text>
+    <path class="doodle" d="M-19 13 15 4q5-1 4 2l-9 8 5 11-3 3-9-9-11 5-9-5 3-3 7 2 5-4-17 1Z" />
+  </g>
+  <g class="note" transform="translate(89 238) rotate(-4)">
+    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <use href="#note-fold" />
+    <text y="6">CARPOOL!</text>
+  </g>
+  <g class="note" transform="translate(98 407) rotate(-9)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-22"><tspan x="0">Public</tspan><tspan x="0" dy="21">Transport</tspan></text>
+    <use class="doodle" href="#smile" y="20" />
+  </g>
+  <g class="note compact" transform="translate(1105 376) rotate(-5)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-15"><tspan x="0">We can use our</tspan><tspan x="0" dy="17">intelligence …</tspan><tspan x="0" dy="17">smarter</tspan></text>
+  </g>
+  <g class="note" transform="translate(147 569) rotate(-25)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="6">Be healthy</text>
+  </g>
+  <g class="note compact" transform="translate(316 572) rotate(-4)">
+    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <text y="-17"><tspan x="0">Use your head</tspan><tspan x="0" dy="18">instead of AI</tspan></text>
+    <use class="doodle" href="#smile" y="24" />
+  </g>
+  <g class="note" transform="translate(822 576) rotate(-8)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-2"><tspan x="0">Waste less</tspan><tspan x="0" dy="21">food</tspan></text>
+  </g>
+  <g class="note" transform="translate(955 576) rotate(7)">
+    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <use href="#note-fold" />
+    <text y="6">Use less AI</text>
+  </g>
+  <g class="note" transform="translate(1099 522) rotate(-15)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="-3"><tspan x="0">Don’t use</tspan><tspan x="0" dy="21">car</tspan></text>
+  </g>
+  <g class="note" transform="translate(334 671) rotate(-5)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="-22"><tspan x="0">Buy less</tspan><tspan x="0" dy="21">fast fashion</tspan></text>
+    <path class="doodle" d="m-20 20 12-11h4l4 6 4-6h4l12 11-6 7-5-4v14H-9V23l-5 4Z" />
+  </g>
+  <g class="note" transform="translate(219 730) rotate(9)">
+    <use href="#square-note" fill="url(#pink)" filter="url(#shadow)" />
+    <use href="#note-fold" />
+    <text y="-22"><tspan x="0">Air-Dry</tspan><tspan x="0" dy="21">Laundry</tspan></text>
+    <path class="doodle" d="M-9 10H9l8 27H6L0 21l-6 16h-11Z" />
+  </g>
+  <g class="note compact" transform="translate(492 707) rotate(-7)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="-21"><tspan x="0">Turn off lights</tspan><tspan x="0" dy="17">when you</tspan><tspan x="0" dy="17">don’t need</tspan><tspan x="0" dy="17">them</tspan></text>
+  </g>
+  <g class="note compact" transform="translate(649 704) rotate(-1)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-13"><tspan x="0">Reduce</tspan><tspan x="0" dy="17">consumption</tspan><tspan x="0" dy="17">of red meat!</tspan></text>
+  </g>
+  <g class="note" transform="translate(787 714) rotate(2)">
+    <use href="#square-note" fill="url(#blue)" filter="url(#shadow)" />
+    <text y="-10">Plant trees</text>
+    <path class="doodle" d="M-2 36V23h-8l-7-5 5-7 7-3 4-4 9 2 4 5 5 4-2 6-8 3H3v12Z" />
+  </g>
+  <g class="note" transform="translate(939 707) rotate(-3)">
+    <use href="#square-note" fill="url(#yellow)" filter="url(#shadow)" />
+    <text y="-16"><tspan x="0">WALK</tspan><tspan x="0" dy="21">DON’T</tspan><tspan x="0" dy="21">DRIVE!!!</tspan></text>
+  </g>
+
+  <use href="#ribbon" transform="translate(57 49) rotate(-23)" fill="url(#blue-ribbon)" filter="url(#shadow)" />
+  <use href="#ribbon" transform="translate(1132 49) rotate(20)" fill="url(#pink-ribbon)" filter="url(#shadow)" />
+  <use href="#ribbon" transform="translate(48 729) rotate(-13)" fill="url(#pink-ribbon)" filter="url(#shadow)" />
+  <use href="#ribbon" transform="translate(1137 735) rotate(25)" fill="url(#blue-ribbon)" filter="url(#shadow)" />
+</svg>

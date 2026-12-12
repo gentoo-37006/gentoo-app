@@ -4,6 +4,14 @@
     "title": "Gentoo",
     "date": "00/00/0000",
     "location": "8101 Leslie",
-    "description": "wdwd"
+    "description": "wdwd",
+    "cover": { "type": "billboard" },
+    "media": [
+      {
+        "type": "image",
+        "src": "/events/gentoo-billboard.webp",
+        "alt": "Gentoo Robotics billboard"
+      }
+    ]
   }
 ]

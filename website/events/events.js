@@ -1,46 +1,157 @@
-async function loadEvents() {
-  const response = await fetch('/events/events.json', { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Could not load events (HTTP ${response.status}).`);
+const eventCardsMarker = /<!-- event-cards:start -->[\s\S]*?<!-- event-cards:end -->/;
+const mediaBase = new URL('https://gentoo.invalid/events/');
 
-  const events = await response.json();
-  if (!Array.isArray(events)) throw new Error('Expected an array in events.json.');
-
-  const list = document.getElementById('event-list');
-  const billboardCard = document.getElementById('gentoo-billboard');
-  const detailsTemplate = document.getElementById('event-details');
-  const cards = [];
-  let addedBillboard = false;
-
-  for (const event of events) {
-    if (!event || typeof event !== 'object') continue;
-
-    const hasBillboard = event.id === billboardCard.id;
-    if (hasBillboard && addedBillboard) continue;
-
-    const details = detailsTemplate.content.firstElementChild.cloneNode(true);
-    for (const field of details.querySelectorAll('[data-field]')) {
-      const value = event[field.dataset.field];
-      if (typeof value === 'string' && value.trim()) {
-        field.textContent = value.trim();
-      } else {
-        field.remove();
-      }
-    }
-
-    const hasDetails = details.childElementCount > 0;
-    if (!hasBillboard && !hasDetails) continue;
-
-    const card = hasBillboard ? billboardCard.cloneNode(true) : document.createElement('article');
-    card.classList.add('event-card');
-    if (hasDetails) card.prepend(details);
-    cards.push(card);
-
-    addedBillboard ||= hasBillboard;
-  }
-
-  list.replaceChildren(...cards);
+function readText(value) {
+  return typeof value === 'string' ? value.trim() : '';
 }
 
-loadEvents().catch((error) => {
-  console.error('Could not display event details.', error);
-});
+function escapeHtml(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+function readMedia(item) {
+  if (item?.type === 'billboard') return { type: 'billboard' };
+  if (item?.type !== 'image' && item?.type !== 'video') return null;
+  const src = readText(item.src);
+  if (!src) return null;
+
+  try {
+    const url = new URL(src, mediaBase);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return {
+      type: item.type,
+      src: url.origin === mediaBase.origin ? url.pathname + url.search + url.hash : url.href,
+      alt: readText(item.alt),
+      caption: readText(item.caption),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function renderMedia(media) {
+  if (media.type === 'billboard') {
+    return '<img class="billboard-image" src="/events/billboard.svg" width="1200" height="800" alt="GENTOO #37006 surrounded by handwritten sticky notes about sustainability" />';
+  }
+  const src = escapeHtml(media.src);
+  if (media.type === 'image') {
+    return `<img src="${src}" alt="${escapeHtml(media.alt)}" loading="lazy" />`;
+  }
+  const label = escapeHtml(media.alt || media.caption || 'Event video');
+  return `<video src="${src}" aria-label="${label}" controls preload="none"></video>`;
+}
+
+function renderCard(event, index) {
+  const media = Array.isArray(event.media) ? event.media.map(readMedia).filter(Boolean) : [];
+  let cover = readMedia(event.cover);
+  if (cover?.type === 'video') cover = null;
+  if (event.cover == null) {
+    cover = media.find(({ type }) => type === 'billboard');
+    if (!cover && event.id === 'gentoo-billboard' && !Array.isArray(event.media)) {
+      cover = { type: 'billboard' };
+    }
+  }
+
+  const date = readText(event.date);
+  const location = readText(event.location);
+  const description = readText(event.description);
+  const title = readText(event.title);
+  if (!title && !date && !location && !description && !cover && !media.length) return '';
+
+  const titleId = `event-title-${index}`;
+  const titleText = escapeHtml(title || (cover?.type === 'billboard' ? 'Gentoo billboard' : 'Event'));
+  const fields = [
+    `<span class="event-card-title" id="${titleId}">${titleText}</span>`,
+    ...[date, location].filter(Boolean).map((text) => `<span class="event-meta">${escapeHtml(text)}</span>`),
+  ].join('\n');
+  const coverHtml = cover ? `<span class="event-cover">${renderMedia(cover)}</span>` : '';
+  const attachments = media.filter((item) => item.type !== 'billboard' || cover?.type !== 'billboard');
+  const mediaHtml = attachments.map((item) => {
+    const caption = item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : '';
+    return `<figure>${renderMedia(item)}${caption}</figure>`;
+  }).join('\n');
+
+  return `<article class="event-card">
+    <button type="button" class="event-summary" aria-haspopup="dialog" aria-controls="event-dialog" aria-labelledby="${titleId}">
+      ${fields}
+      ${coverHtml}
+    </button>
+    <template class="event-extra">
+      ${description ? `<p class="event-description">${escapeHtml(description)}</p>` : ''}
+      ${mediaHtml ? `<div class="event-media">${mediaHtml}</div>` : ''}
+    </template>
+  </article>`;
+}
+
+function renderCards(events) {
+  if (!Array.isArray(events)) throw new Error('Expected an array in events.json.');
+  const cards = events.map((event, index) => (
+    event && typeof event === 'object' ? renderCard(event, index) : ''
+  )).filter(Boolean);
+  return cards.join('\n') || '<p class="event-status" role="status">No events are listed yet.</p>';
+}
+
+function renderEventsPage(html, events) {
+  if (!eventCardsMarker.test(html)) throw new Error('Events page is missing its card template.');
+  return html
+    .replace(eventCardsMarker, () => renderCards(events))
+    .replace('id="event-list"', 'id="event-list" data-events-rendered');
+}
+
+function initEventDialog(list) {
+  const dialog = document.getElementById('event-dialog');
+  const title = document.getElementById('event-dialog-title');
+  const body = dialog.querySelector('.event-dialog-body');
+
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('.event-summary');
+    if (!button || dialog.open) return;
+
+    const template = button.closest('.event-card').querySelector('.event-extra');
+    const details = template?.content.cloneNode(true) ?? document.createDocumentFragment();
+    const cover = button.querySelector('.event-cover');
+    if (cover) details.insertBefore(cover.cloneNode(true), details.querySelector('.event-media'));
+
+    title.textContent = button.querySelector('.event-card-title').textContent;
+    const metadata = Array.from(button.querySelectorAll('.event-meta'), (field) => field.cloneNode(true));
+    body.replaceChildren(...metadata, details);
+
+    button.focus({ preventScroll: true });
+    dialog.showModal();
+    body.scrollTop = 0;
+  });
+
+  dialog.querySelector('.event-dialog-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    for (const video of body.querySelectorAll('video')) video.pause();
+    body.replaceChildren();
+  });
+}
+
+function initEventPage() {
+  const list = document.getElementById('event-list');
+  initEventDialog(list);
+  if (list.hasAttribute('data-events-rendered')) return;
+
+  const dataUrl = new URL('events.json', document.currentScript.src);
+  fetch(dataUrl, { cache: 'no-cache' }).then(async (response) => {
+    if (!response.ok) throw new Error(`Could not load events (HTTP ${response.status}).`);
+    list.innerHTML = renderCards(await response.json());
+  }).catch((error) => {
+    console.error('Could not display event details.', error);
+    const status = document.getElementById('event-status');
+    status.textContent = 'Event details couldn’t be loaded.';
+    status.hidden = false;
+  });
+}
+
+if (typeof module === 'undefined') {
+  initEventPage();
+} else {
+  module.exports = { renderEventsPage };
+}
