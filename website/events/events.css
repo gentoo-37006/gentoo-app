@@ -63,8 +63,6 @@
 .event-cover {
   display: block;
   margin-top: 10px;
-  overflow: hidden;
-  border-radius: 7px;
 }
 
 .event-cover > img {
@@ -72,10 +70,21 @@
   width: 100%;
   height: auto;
   max-height: 600px;
+  border-radius: 7px;
   object-fit: cover;
 }
 
 .event-cover > .billboard-image { max-height: none; object-fit: contain; }
+
+.event-image-label {
+  display: block;
+  color: #665475;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.event-image-label-before { margin-bottom: 8px; }
+.event-image-label-after { margin-top: 8px; }
 
 .event-dialog {
   width: min(calc(100% - 24px), 740px);

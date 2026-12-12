@@ -10,7 +10,9 @@
       {
         "type": "image",
         "src": "/events/gentoo-billboard.webp",
-        "alt": "Gentoo Robotics billboard"
+        "alt": "Gentoo Robotics billboard",
+        "before-label": "HI",
+        "after-label": ""
       }
     ]
   }

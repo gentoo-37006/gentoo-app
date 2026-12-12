@@ -11,8 +11,13 @@ function escapeHtml(value) {
 }
 
 function readMedia(item) {
-  if (item?.type === 'billboard') return { type: 'billboard' };
-  if (item?.type !== 'image' && item?.type !== 'video') return null;
+  const type = item?.type;
+  if (type !== 'billboard' && type !== 'image' && type !== 'video') return null;
+  const labels = {
+    beforeLabel: readText(item['before-label']),
+    afterLabel: readText(item['after-label']),
+  };
+  if (type === 'billboard') return { type, ...labels };
   const src = readText(item.src);
   if (!src) return null;
 
@@ -20,10 +25,11 @@ function readMedia(item) {
     const url = new URL(src, mediaBase);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
     return {
-      type: item.type,
+      type,
       src: url.origin === mediaBase.origin ? url.pathname + url.search + url.hash : url.href,
       alt: readText(item.alt),
       caption: readText(item.caption),
+      ...labels,
     };
   } catch {
     return null;
@@ -31,15 +37,19 @@ function readMedia(item) {
 }
 
 function renderMedia(media) {
-  if (media.type === 'billboard') {
-    return '<img class="billboard-image" src="/events/billboard.svg" width="1200" height="800" alt="GENTOO #37006 surrounded by handwritten sticky notes about sustainability" />';
+  if (media.type === 'video') {
+    const label = escapeHtml(media.alt || media.caption || 'Event video');
+    return `<video src="${escapeHtml(media.src)}" aria-label="${label}" controls preload="none"></video>`;
   }
-  const src = escapeHtml(media.src);
-  if (media.type === 'image') {
-    return `<img src="${src}" alt="${escapeHtml(media.alt)}" loading="lazy" />`;
-  }
-  const label = escapeHtml(media.alt || media.caption || 'Event video');
-  return `<video src="${src}" aria-label="${label}" controls preload="none"></video>`;
+
+  const image = media.type === 'billboard'
+    ? '<img class="billboard-image" src="/events/billboard.svg" width="1200" height="800" alt="GENTOO #37006 surrounded by handwritten sticky notes about sustainability" />'
+    : `<img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt)}" loading="lazy" />`;
+  const before = media.beforeLabel
+    ? `<span class="event-image-label event-image-label-before">${escapeHtml(media.beforeLabel)}</span>` : '';
+  const after = media.afterLabel
+    ? `<span class="event-image-label event-image-label-after">${escapeHtml(media.afterLabel)}</span>` : '';
+  return before + image + after;
 }
 
 function renderCard(event, index) {
