@@ -1,4 +1,20 @@
 [
+   {
+    "id": "bots-brews",
+    "title": "Bots & Brews",
+    "date": "2026/12/10",
+    "location": "Online",
+    "description": "Gentoo Robotics hosted a province-wide seminar for FTC teams. Individuals who aren’t part of the FIRST community also attended, in hopes of learning more about the workings of FTC.",
+    "media": [
+      {
+        "type": "image",
+        "src": "/events/botsbrews.webp",
+        "alt": "botsbrews",
+        "before-label": "",
+        "after-label": "We discussed topics relating to:\n• The design and programming aspects of the game.\n• Effective outreach ideas to interact with the STEAM community.\n• Outreach opportunities with FLL teams.\n• Overcoming internal team struggles.\n• Obtainment of sponsors and fundraising initiatives."
+      }
+    ]
+  },
   {
     "id": "gentoo-billboard",
     "title": "Green Table Talk",
@@ -23,19 +39,39 @@
       }
     ]
   },
-   {
-    "id": "bots-brews",
-    "title": "Bots & Brews",
-    "date": "2026/12/10",
-    "location": "Online",
-    "description": "Gentoo Robotics hosted a province-wide seminar for FTC teams. Individuals who aren’t part of the FIRST community also attended, in hopes of learning more about the workings of FTC.",
+  {
+    "id": "bio-conference",
+    "title": "Biodiversity Conference",
+    "date": "2026/10/04",
+    "location": "",
+    "description": "In honour of World Animal Day, we focused on the detrimental impacts of global warming on animal habitats. Gentoo presented on how global warming harms endangered habitats.",
     "media": [
       {
         "type": "image",
-        "src": "/events/botsbrews.webp",
+        "src": "",
         "alt": "botsbrews",
         "before-label": "",
-        "after-label": "We discussed topics relating to:\n• The design and programming aspects of the game.\n• Effective outreach ideas to interact with the STEAM community.\n• Outreach opportunities with FLL teams.\n• Overcoming internal team struggles.\n• Obtainment of sponsors and fundraising initiatives."
+        "after-label": "At the end of the conference, Gentoo emphasized the role of students in restoring the habitats of endangered species. For example, milkweed plants are an essential habitat for monarch butterfly caterpillars. Every attendee was given a packet of milkweed seeds to bring home and grow."
+      }
+    ]
+  },
+  {
+    "id": "elementary-school-workshop",
+    "title": "Elementary School Workshop",
+    "date": "2026/02",
+    "location": "Christ the King Elementary School",
+    "description": "To connect directly with FIRST’s elementary school audience, we hosted a series of an elementary school workshop in collaboration with their Christ the King CES’ Science Department. The workshop featured a bridge-building with popsicle sticks to test maximum load capacity and force distribution.",
+    "cover": {
+        "type": "image",
+        "src": "/events/es-workshop.webp"
+    },
+    "media": [
+      {
+        "type": "image",
+        "src": "/events/es-workshop.webp",
+        "alt": "Elementary School Workshop",
+        "before-label": "",
+        "after-label": "One of the key goals we had when we were designing these workshops was to make it as representative of the First Tech Challenge and its’ values as much as possible, including:\n• Gracious Professionalism: Students were awarded “ranking points” for demonstrating Gracious Professionalism to other teams. For example, we rewarded points when we saw students exchanging materials, mimicking how teams often share parts during robotics competitions.\n• Elevator-pitch Style Presentation: Students presented their project with an elevator-pitch style presentation and were evaluated by FTC’s judged categories."
       }
     ]
   }
