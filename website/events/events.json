@@ -9,7 +9,7 @@
       {
         "type": "image",
         "src": "/events/botsbrews.webp",
-        "alt": "botsbrews",
+        "alt": "botsbrews.webp",
         "before-label": "",
         "after-label": "We discussed topics relating to:\n• The design and programming aspects of the game.\n• Effective outreach ideas to interact with the STEAM community.\n• Outreach opportunities with FLL teams.\n• Overcoming internal team struggles.\n• Obtainment of sponsors and fundraising initiatives."
       }
@@ -33,7 +33,7 @@
       {
         "type": "image",
         "src": "/events/green-table-talk.webp",
-        "alt": "Gentoo Green Table Talk",
+        "alt": "green-table-talk.webp",
         "before-label": "",
         "after-label": ""
       }
@@ -48,8 +48,8 @@
     "media": [
       {
         "type": "image",
-        "src": "",
-        "alt": "botsbrews",
+        "src": "/events/bio-diversity-conference.webp",
+        "alt": "bio-diversity-conference.webp",
         "before-label": "",
         "after-label": "At the end of the conference, Gentoo emphasized the role of students in restoring the habitats of endangered species. For example, milkweed plants are an essential habitat for monarch butterfly caterpillars. Every attendee was given a packet of milkweed seeds to bring home and grow."
       }
@@ -69,7 +69,7 @@
       {
         "type": "image",
         "src": "/events/es-workshop.webp",
-        "alt": "Elementary School Workshop",
+        "alt": "es-workshop.webp",
         "before-label": "",
         "after-label": "One of the key goals we had when we were designing these workshops was to make it as representative of the First Tech Challenge and its’ values as much as possible, including:\n• Gracious Professionalism: Students were awarded “ranking points” for demonstrating Gracious Professionalism to other teams. For example, we rewarded points when we saw students exchanging materials, mimicking how teams often share parts during robotics competitions.\n• Elevator-pitch Style Presentation: Students presented their project with an elevator-pitch style presentation and were evaluated by FTC’s judged categories."
       }
