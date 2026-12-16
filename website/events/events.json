@@ -63,16 +63,8 @@
     "description": "To connect directly with FIRST’s elementary school audience, we hosted a series of an elementary school workshop in collaboration with their Christ the King CES’ Science Department. The workshop featured a bridge-building with popsicle sticks to test maximum load capacity and force distribution.",
     "cover": {
         "type": "image",
-        "src": "/events/es-workshop.webp"
-    },
-    "media": [
-      {
-        "type": "image",
         "src": "/events/es-workshop.webp",
-        "alt": "es-workshop.webp",
-        "before-label": "",
         "after-label": "One of the key goals we had when we were designing these workshops was to make it as representative of the First Tech Challenge and its’ values as much as possible, including:\n• Gracious Professionalism: Students were awarded “ranking points” for demonstrating Gracious Professionalism to other teams. For example, we rewarded points when we saw students exchanging materials, mimicking how teams often share parts during robotics competitions.\n• Elevator-pitch Style Presentation: Students presented their project with an elevator-pitch style presentation and were evaluated by FTC’s judged categories."
-      }
-    ]
+    }
   }
 ]
