@@ -2,12 +2,12 @@ import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import {
-  Trophy,
   ClipboardList,
   ListOrdered,
   Radio,
   CalendarClock,
   ChevronRight,
+  Settings2,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useNow } from '@/lib/use-now';
@@ -15,15 +15,15 @@ import { useBreakpoint } from '@/lib/use-breakpoint';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { Icon } from '@/components/ui/icon';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ActiveEventCard } from '@/components/active-event-card';
 import { NextMatchCard } from '@/components/competition/next-match-card';
+import { CompetitionTeams, TeamIdentity } from '@/components/competition/team-identity';
 import { OurMatchesCard } from '@/components/competition/our-matches-card';
 import { LeaderboardCard } from '@/components/competition/leaderboard-card';
 import { AgendaEditor, EventScheduleCard, JudgingCard } from '@/components/competition/event-schedule';
 import { PitMapsCard } from '@/components/competition/pit-maps-card';
-import { ResetScoutingCard } from '@/components/competition/reset-scouting';
 import { matchSides, nextMatch, type AgendaKind } from '@/lib/competition';
 import { OUR_TEAM_NUMBER } from '@/lib/team';
 import { useAuth } from '@/lib/auth';
@@ -43,17 +43,15 @@ const TALKIE_BADGE: Record<TalkieStatus, 'warning' | 'secondary' | 'success'> = 
 function TalkieRow({ talkie }: { talkie: TalkieWithPeople }) {
   return (
     <Link href={'/talkie' as any} asChild>
-      <Pressable className="rounded-md border border-border bg-card active:opacity-75 hover:bg-accent/70">
-          <View className="flex-row items-center gap-3 p-4">
-            <View className="flex-1 gap-0.5">
-              <Text className="font-semibold">Team {talkie.team_number}</Text>
-              <Text variant="small" numberOfLines={1}>
-                {talkie.reason}
-              </Text>
-            </View>
+      <Pressable accessibilityRole="link" className="gap-2 border-t border-border px-5 py-3 active:bg-accent hover:bg-accent/70">
+        <View className="flex-row flex-wrap items-center justify-between gap-2">
+          <TeamIdentity number={talkie.team_number} />
+          <View className="flex-row flex-wrap items-center gap-2">
             <Text variant="small">{timeAgo(talkie.created_at)}</Text>
             <Badge variant={TALKIE_BADGE[talkie.status]} label={talkie.status} />
           </View>
+        </View>
+        <Text variant="small">{talkie.reason}</Text>
       </Pressable>
     </Link>
   );
@@ -69,41 +67,40 @@ const QUICK_LINKS: QuickLink[] = [
   { label: 'Pit schedule', href: '/schedule', icon: CalendarClock },
 ];
 
-function QuickLinkChip({ link }: { link: QuickLink }) {
+function CompetitionLink({ link }: { link: QuickLink }) {
   const router = useRouter();
   return (
-    <Pressable
+    <Button
+      variant="outline"
+      size="sm"
+      icon={link.icon}
+      label={link.label}
       accessibilityRole="link"
-      className="flex-row items-center gap-2 rounded-md border border-border bg-card px-3 py-2 active:opacity-75 hover:bg-accent/70"
       onPress={() => router.push(link.href as any)}
-    >
-      <Icon as={link.icon} size={16} className="text-primary" />
-      <Text className="text-sm font-semibold">{link.label}</Text>
-    </Pressable>
+    />
   );
 }
 
 function SectionHeader({ title, href, linkLabel }: { title: string; href: string; linkLabel: string }) {
   return (
-    <View className="flex-row items-center justify-between">
+    <View className="flex-row flex-wrap items-center justify-between gap-2 px-5 py-4">
       <Text variant="title">{title}</Text>
       <Link href={href as any} asChild>
-        <Pressable className="flex-row items-center gap-1 active:opacity-70">
-          <Text variant="muted">{linkLabel}</Text>
-          <Icon as={ChevronRight} size={16} className="text-muted-foreground" />
-        </Pressable>
+        <Button accessibilityRole="link" size="sm" variant="ghost" label={linkLabel} icon={ChevronRight} />
       </Link>
     </View>
   );
 }
 
 export default function CompetitionScreen() {
+  const router = useRouter();
   const { session, isAdmin } = useAuth();
   const uid = session?.user?.id;
   const shifts = usePitShifts();
   const talkies = useTalkieRequests();
-  const { code, event, status, standings, matches, live } = useEventDay();
+  const { code, event, status, standings, matches, live, matchFeed, teams } = useEventDay();
   const agenda = useEventAgenda(code);
+  const openConfigure = () => router.push('/competition/configure' as const);
   const [editor, setEditor] = React.useState<{ open: boolean; startWith: AgendaKind | null }>({
     open: false,
     startWith: null,
@@ -158,111 +155,105 @@ export default function CompetitionScreen() {
       opponents={sides?.opponents ?? []}
       running={status?.kind === 'live'}
       updatedAt={live.data ? live.dataUpdatedAt : 0}
-      refreshing={live.isFetching}
-      onRefresh={() => void live.refetch()}
+      refreshing={live.isFetching || matchFeed.isFetching}
+      onRefresh={() => void Promise.all([live.refetch(), matchFeed.refetch()])}
     />
   );
   const pitMapsCard = <PitMapsCard eventCode={code} />;
   const pitShifts = (
-    <View className="gap-3">
+    <Card>
       <SectionHeader title="My pit shifts" href="/schedule" linkLabel="Full schedule" />
       {shifts.isLoading ? null : myShifts.length === 0 ? (
-        <Card>
-          <CardContent className="items-center gap-1 p-6">
-            <Icon as={CalendarClock} size={22} className="text-muted-foreground" />
-            <Text variant="muted">No upcoming pit shifts assigned to you.</Text>
-          </CardContent>
-        </Card>
+        <CardContent>
+          <Text variant="muted">No upcoming pit shifts assigned to you.</Text>
+        </CardContent>
       ) : (
         myShifts.map((s) => (
-          <Card key={s.id}>
-            <CardContent className="flex-row items-center gap-3 p-4">
-              <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
-                <Text className="text-sm font-bold tabular-nums text-primary">{formatTime(s.start_time)}</Text>
-              </View>
-              <Icon as={ChevronRight} size={14} className="text-muted-foreground" />
-              <View className="items-center rounded-md border border-border bg-background px-3 py-1.5">
-                <Text className="text-sm font-bold tabular-nums">{formatTime(s.end_time)}</Text>
-              </View>
-              <Text variant="muted" className="flex-1 text-right">
-                {formatDayLabel(s.start_time)}
-              </Text>
-            </CardContent>
-          </Card>
+          <View key={s.id} className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
+            <Text className="text-sm font-semibold tabular-nums">{formatTime(s.start_time)} – {formatTime(s.end_time)}</Text>
+            <Text variant="muted">{formatDayLabel(s.start_time)}</Text>
+          </View>
         ))
       )}
-    </View>
+    </Card>
   );
   const talkieList = (
-    <View className="gap-3">
+    <Card>
       <SectionHeader title="Talkies" href="/talkie" linkLabel="All talkies" />
       {talkies.isLoading ? null : latestTalkies.length === 0 ? (
-        <Card>
-          <CardContent className="items-center gap-1 p-6">
-            <Icon as={Trophy} size={22} className="text-muted-foreground" />
-            <Text variant="muted">No talkie requests yet.</Text>
-          </CardContent>
-        </Card>
+        <CardContent>
+          <Text variant="muted">No talkie requests yet.</Text>
+        </CardContent>
       ) : (
         latestTalkies.map((t) => <TalkieRow key={t.id} talkie={t} />)
       )}
-    </View>
+    </Card>
   );
 
   return (
-    <Screen>
-      <ScreenHeader title="Competition" description="Event day at a glance: our matches, schedule and judging." />
+    <CompetitionTeams
+      roster={[...(teams.data ?? []), ...standings]}
+      numbers={[
+        ...matches.flatMap((m) => [m.red1, m.red2, m.blue1, m.blue2]).filter((n): n is number => n != null),
+        ...latestTalkies.map((t) => t.team_number),
+        ...standings.map((s) => s.team_number),
+      ]}
+    >
+      <Screen>
+        <ScreenHeader title="Competition">
+          <Button variant="outline" size="sm" icon={Settings2} label="Configure"
+            accessibilityLabel="Configure competition" onPress={openConfigure} />
+        </ScreenHeader>
 
-      <ActiveEventCard />
+        <ActiveEventCard onConfigure={openConfigure} />
 
-      <View className="flex-row flex-wrap gap-2">
-        {QUICK_LINKS.map((l) => (
-          <QuickLinkChip key={l.label} link={l} />
-        ))}
-      </View>
+        <View className="flex-row flex-wrap gap-2">
+          {QUICK_LINKS.map((l) => (
+            <CompetitionLink key={l.label} link={l} />
+          ))}
+        </View>
 
-      {isDesktop ? (
-        // Two columns: what we have to be at (matches, judging, schedule) on the left, the standings on the right.
-        <View className="flex-row items-start gap-4">
-          <View className="min-w-0 flex-1 gap-4">
-            {ourMatchesCard}
+        {isDesktop ? (
+          // Two columns: what we have to be at (matches, judging, schedule) on the left, the standings on the right.
+          <View className="flex-row items-start gap-4">
+            <View className="min-w-0 flex-1 gap-4">
+              {ourMatchesCard}
+              {judgingCard}
+              {scheduleCard}
+              {pitMapsCard}
+              {pitShifts}
+              {talkieList}
+            </View>
+            <View className="min-w-0 flex-1 gap-4">
+              {nextMatchCard}
+              {leaderboardCard}
+            </View>
+          </View>
+        ) : (
+          // One column, most pressing first: where we have to be next, then the day, then reference material.
+          <View className="gap-4">
+            {nextMatchCard}
             {judgingCard}
             {scheduleCard}
-            {pitMapsCard}
+            {ourMatchesCard}
             {pitShifts}
             {talkieList}
-          </View>
-          <View className="min-w-0 flex-1 gap-4">
-            {nextMatchCard}
             {leaderboardCard}
+            {pitMapsCard}
           </View>
-        </View>
-      ) : (
-        // One column, most pressing first: where we have to be next, then the day, then reference material.
-        <View className="gap-4">
-          {nextMatchCard}
-          {judgingCard}
-          {scheduleCard}
-          {ourMatchesCard}
-          {pitShifts}
-          {talkieList}
-          {leaderboardCard}
-          {pitMapsCard}
-        </View>
-      )}
+        )}
 
-      {isAdmin ? <ResetScoutingCard /> : null}
-
-      {isAdmin ? (
-        <AgendaEditor
-          visible={editor.open}
-          onClose={() => setEditor({ open: false, startWith: null })}
-          eventCode={code}
-          agenda={agenda.items}
-          defaultDate={defaultDate}
-          startWith={editor.startWith}
-        />
-      ) : null}
-    </Screen>
+        {isAdmin ? (
+          <AgendaEditor
+            visible={editor.open}
+            onClose={() => setEditor({ open: false, startWith: null })}
+            eventCode={code}
+            agenda={agenda.items}
+            defaultDate={defaultDate}
+            startWith={editor.startWith}
+          />
+        ) : null}
+      </Screen>
+    </CompetitionTeams>
   );
 }

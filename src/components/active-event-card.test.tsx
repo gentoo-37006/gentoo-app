@@ -4,17 +4,16 @@ import { Linking } from 'react-native';
 import { ActiveEventCard } from './active-event-card';
 import { useAuth } from '@/lib/auth';
 import { useAppSetting } from '@/lib/queries/settings';
-import { useFTCScoutAwards, useFTCScoutEvent, useFTCScoutLive } from '@/lib/queries/ftcscout';
+import { useFTCScoutAwards, useFTCScoutEvent, useFTCScoutStandings } from '@/lib/queries/ftcscout-live';
 import { useMatches } from '@/lib/queries/matches';
 import { useTeamScores } from '@/lib/queries/scouting';
 
 jest.mock('@/lib/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/lib/queries/settings', () => ({ ACTIVE_EVENT_KEY: 'active_event', useAppSetting: jest.fn() }));
-jest.mock('@/lib/queries/ftcscout', () => ({ useFTCScoutEvent: jest.fn(), useFTCScoutAwards: jest.fn(), useFTCScoutLive: jest.fn() }));
+jest.mock('@/lib/queries/ftcscout-live', () => ({ useFTCScoutEvent: jest.fn(), useFTCScoutAwards: jest.fn(), useFTCScoutStandings: jest.fn() }));
 jest.mock('@/lib/queries/scouting', () => ({ useTeamScores: jest.fn() }));
 jest.mock('@/lib/queries/matches', () => ({ useMatches: jest.fn() }));
 jest.mock('@/lib/use-now', () => ({ useNow: () => new Date(2026, 10, 5).getTime() }));
-jest.mock('expo-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => children }));
 
 const settingResult = {
   data: { value: { eventCode: 'CAONCMP', last_synced: '2026-02-22T12:00:00Z' } },
@@ -50,17 +49,22 @@ beforeEach(() => {
   jest.mocked(useTeamScores).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useTeamScores>);
   jest.mocked(useMatches).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useMatches>);
   jest.mocked(useFTCScoutAwards).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useFTCScoutAwards>);
-  jest.mocked(useFTCScoutLive).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFTCScoutLive>);
+  jest.mocked(useFTCScoutStandings).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFTCScoutStandings>);
 });
 
 describe('active event overview', () => {
   it('shows the event details and opens the saved event season', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByText(eventResult.data.name)).toBeTruthy();
     expect(screen.getByText(eventResult.data.venue)).toBeTruthy();
     expect(screen.getByText('St. Catharines, ON, Canada')).toBeTruthy();
     expect(screen.getByText('CAONCMP · 2025 season')).toBeTruthy();
+    await fireEvent.press(screen.getByText(eventResult.data.venue));
+    expect(openURL).toHaveBeenCalledWith(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Brock University, Ian Beddis Gymnasium, St. Catharines, ON, Canada')}`
+    );
+    expect(screen.queryByText('Directions')).toBeNull();
     await fireEvent.press(screen.getByLabelText('View event on FTCScout'));
     expect(openURL).toHaveBeenCalledWith('https://ftcscout.org/events/2025/CAONCMP');
     openURL.mockRestore();
@@ -69,11 +73,11 @@ describe('active event overview', () => {
 
   it('retains the code and link during loading and offers retry after failure', async () => {
     mockEvent({ ...eventResult, data: undefined, isLoading: true });
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByLabelText('Loading event details')).toBeTruthy();
     expect(screen.getByLabelText('View event on FTCScout')).toBeTruthy();
     mockEvent({ ...eventResult, data: undefined, isError: true });
-    await screen.rerender(<ActiveEventCard />);
+    await screen.rerender(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByText('Event details unavailable.')).toBeTruthy();
     expect(screen.getByText('CAONCMP · 2025 season')).toBeTruthy();
     expect(screen.getByLabelText('View event on FTCScout')).toBeTruthy();
@@ -84,11 +88,11 @@ describe('active event overview', () => {
 
   it('does not mistake a loading or failed setting for an unconfigured event', async () => {
     mockSetting({ ...settingResult, data: null, isPending: true });
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByLabelText('Loading active event')).toBeTruthy();
     expect(screen.queryByText('No active event')).toBeNull();
     mockSetting({ ...settingResult, data: null, isError: true });
-    await screen.rerender(<ActiveEventCard />);
+    await screen.rerender(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByText('Active event unavailable.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Retry'));
     expect(settingResult.refetch).toHaveBeenCalledTimes(1);
@@ -97,9 +101,11 @@ describe('active event overview', () => {
 
   it('shows an empty state for an unconfigured workspace', async () => {
     mockSetting({ ...settingResult, data: null });
-    const screen = await render(<ActiveEventCard />);
+    const onConfigure = jest.fn();
+    const screen = await render(<ActiveEventCard onConfigure={onConfigure} />);
     expect(screen.getByText('No active event')).toBeTruthy();
-    expect(screen.getByText('Go to Settings')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Configure event'));
+    expect(onConfigure).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText('View event on FTCScout')).toBeNull();
     expect(useFTCScoutEvent).toHaveBeenLastCalledWith('', 2026);
     await screen.unmount();
@@ -113,7 +119,7 @@ describe('active event overview', () => {
     });
     jest.mocked(useTeamScores).mockReturnValue({
       data: [
-        { team_number: 37006, official_rank: 3, official_wins: 5, official_losses: 1, official_ties: 0, official_avg_points: 142.25 },
+        { team_number: 37006, official_rank: 3, official_wins: 5, official_losses: 1, official_ties: 0, official_avg_points: 150, official_np_avg: 142.25 },
         { team_number: 7244, official_rank: 1, official_wins: 6, official_losses: 0, official_ties: 0, official_avg_points: 160 },
       ],
     } as unknown as ReturnType<typeof useTeamScores>);
@@ -123,11 +129,12 @@ describe('active event overview', () => {
         { type: 'Inspire', placement: 1, teamNumber: 7244, personName: null },
       ],
     } as unknown as ReturnType<typeof useFTCScoutAwards>);
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByText('Championship')).toBeTruthy();
     expect(screen.getByText('2 fields · 2 teams')).toBeTruthy();
     expect(screen.getByText('#3')).toBeTruthy();
     expect(screen.getByText('5-1-0')).toBeTruthy();
+    expect(screen.getByText('NP AVG')).toBeTruthy();
     expect(screen.getByText('142.3')).toBeTruthy();
     expect(screen.getByText('Think Award')).toBeTruthy();
     expect(screen.queryByText('Inspire Award')).toBeNull();
@@ -139,10 +146,10 @@ describe('active event overview', () => {
   });
 
   it('updates the lookup identity and clears the old event when the setting changes', async () => {
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     mockSetting({ ...settingResult, data: { value: { eventCode: 'NEWCODE', season: 2026 } } });
     mockEvent({ ...eventResult, data: undefined, isLoading: true });
-    await screen.rerender(<ActiveEventCard />);
+    await screen.rerender(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(useFTCScoutEvent).toHaveBeenLastCalledWith('NEWCODE', 2026);
     expect(screen.queryByText(eventResult.data.name)).toBeNull();
     expect(screen.getByText('NEWCODE · 2026 season')).toBeTruthy();
@@ -151,7 +158,7 @@ describe('active event overview', () => {
 
   it('renders partial metadata without empty date and location rows', async () => {
     mockEvent({ ...eventResult, data: { ...eventResult.data, start: null, end: null, venue: null, city: null, state: null, country: null } });
-    const screen = await render(<ActiveEventCard />);
+    const screen = await render(<ActiveEventCard onConfigure={jest.fn()} />);
     expect(screen.getByText(eventResult.data.name)).toBeTruthy();
     expect(screen.queryByText(eventResult.data.venue)).toBeNull();
     expect(screen.getByLabelText('View event on FTCScout')).toBeTruthy();

@@ -3,9 +3,8 @@
  * leaderboard, scores that arrive before anyone presses Sync, and how far the
  * event is from our next match.
  *
- * The screen has two sources. The synced copy in Supabase works with no
- * internet (robot Wi-Fi) and carries our own ids; FTC Scout is fresher. Every
- * function here takes both as arguments and prefers the fresh one.
+ * Supabase carries Gentoo's own record IDs. FTC Scout supplies event details
+ * and results. Older records can still have saved display fields.
  */
 import { allianceOf, hasResult, type ScoredMatch } from '@/lib/competition';
 import { matchLabelFor, type MatchInfo, type TeamScore } from '@/lib/types';
@@ -23,6 +22,9 @@ export type LiveStanding = {
   ties: number;
   played: number;
   avgPoints: number | null;
+  npAvg: number | null;
+  npOpr: number | null;
+  avatar: string | null;
 };
 
 export type Standing = {
@@ -36,7 +38,9 @@ export type Standing = {
   ties: number;
   /** Ranking points; only FTC Scout has them, so null from the synced copy. */
   rp: number | null;
-  avg_points: number | null;
+  np_avg: number | null;
+  np_opr: number | null;
+  team_avatar: string | null;
 };
 
 const byRank = (a: Standing, b: Standing) =>
@@ -59,7 +63,9 @@ export function standingsFrom(stored: TeamScore[], live: LiveStanding[] | null |
           losses: team.losses,
           ties: team.ties,
           rp: team.rp,
-          avg_points: team.avgPoints,
+          np_avg: team.npAvg,
+          np_opr: team.npOpr,
+          team_avatar: team.avatar,
         };
       })
       .sort(byRank);
@@ -75,7 +81,9 @@ export function standingsFrom(stored: TeamScore[], live: LiveStanding[] | null |
       losses: team.official_losses ?? 0,
       ties: team.official_ties ?? 0,
       rp: null,
-      avg_points: team.official_avg_points,
+      np_avg: team.official_np_avg ?? null,
+      np_opr: team.official_np_opr ?? null,
+      team_avatar: null,
     }))
     .sort(byRank);
 }
@@ -142,20 +150,36 @@ export const isLiveOnly = (match: { id: string }) => match.id.startsWith(LIVE_ID
  * over them. Matches that only FTC Scout knows (playoffs posted after the last
  * sync) are added with a made-up id, so they show but cannot be opened.
  */
-export function mergeLiveMatches<T extends ScoredMatch>(stored: T[], live: MatchInfo[] | null | undefined): T[] {
+export function mergeLiveMatches<T extends ScoredMatch>(
+  stored: T[],
+  live: MatchInfo[] | null | undefined,
+  { includeLiveOnly = true } = {},
+): T[] {
   if (!live || live.length === 0) return stored;
   const liveByNumber = new Map(live.map((match) => [match.match_number, match]));
+  const merged = stored.map((match) => attachLiveMatch(match, liveByNumber.get(match.match_number)));
+  if (!includeLiveOnly) return merged;
   const storedNumbers = new Set(stored.map((match) => match.match_number));
-
-  const merged = stored.map((match) => {
-    const fresh = liveByNumber.get(match.match_number);
-    return fresh ? { ...match, ...fresh } : match;
-  });
   const added = live
     .filter((match) => !storedNumbers.has(match.match_number))
     .map((match) => ({ ...match, id: `${LIVE_ID_PREFIX}${match.match_number}`, assignments: [], created_at: '' }) as unknown as T);
 
   return [...merged, ...added].sort((a, b) => a.match_number - b.match_number);
+}
+
+/** Enrich existing match references without introducing rows with synthetic IDs. */
+export function attachLiveMatch<T extends ScoredMatch>(stored: T, live: MatchInfo | undefined): T {
+  if (!live) return stored;
+  return {
+    ...stored,
+    ...live,
+    label: live.label ?? stored.label,
+    scheduled_time: live.scheduled_time ?? stored.scheduled_time,
+    red1: live.red1 ?? stored.red1,
+    red2: live.red2 ?? stored.red2,
+    blue1: live.blue1 ?? stored.blue1,
+    blue2: live.blue2 ?? stored.blue2,
+  };
 }
 
 const matchTime = (match: ScoredMatch) =>

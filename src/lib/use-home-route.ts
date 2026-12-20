@@ -1,7 +1,7 @@
 import { useAuth } from '@/lib/auth';
 import { eventSeason } from '@/lib/ftcscout-event';
 import { homeRoute } from '@/lib/home-route';
-import { useFTCScoutEvent } from '@/lib/queries/ftcscout';
+import { useFTCScoutEvent } from '@/lib/queries/ftcscout-live';
 import { ACTIVE_EVENT_KEY, useAppSetting } from '@/lib/queries/settings';
 import { useNow } from '@/lib/use-now';
 

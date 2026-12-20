@@ -115,13 +115,14 @@ values from EAS secrets / environment variables instead.
   (logic in `src/lib/competition.ts`, tested). The event-day agenda (arrival, inspection,
   judging, ceremonies) is admin-edited and stored in `app_settings` under `event_agenda` as
   `{ eventCode, items }`, so a newly synced event starts empty. Awards come from FTC Scout's
-  GraphQL `eventByCode.awards`. Admins can reset scouting data from the bottom of the screen;
+  GraphQL `eventByCode.awards`. Admins can reset scouting data from Competition > Configure;
   the deletes rely on the existing admin-only RLS policies (0003/0004), no RPC.
-- **Live event data**: `useEventDay()` (`src/lib/use-event-day.ts`) lays FTC Scout's rankings
-  and scores over the synced copy, asked for every minute while the event runs. The merging is
-  pure (`src/lib/live-event.ts`, tested). Offline on robot Wi-Fi the fetch fails and the screen
-  keeps the synced copy. Rankings come from GraphQL, whose stats type is named after the season
-  (`TeamEventStats2026`); the REST teams endpoint no longer carries stats.
+- **Live event data**: Competition > Configure imports team numbers and match references
+  (season, event code, match number) with migration 0035's `import_competition_references`.
+  Gentoo's scouting data attaches to the resulting IDs. FTC Scout supplies names, avatars,
+  schedules, scores, and rankings on demand. Competition refreshes scores and rankings every
+  minute during the event. Legacy display fields and manually entered data remain available
+  when the live feed is unavailable.
 - **Every commit on main is deployed; the app shows its commit, not a version**: Render
   rebuilds the website on each commit (`render.yaml`, `autoDeployTrigger: commit`), and the
   `phone-update` job in `.github/workflows/ci.yml` sends the same commit to installed phones

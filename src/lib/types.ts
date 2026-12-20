@@ -84,12 +84,15 @@ export type OfficialStats = {
   official_losses: number | null;
   official_ties: number | null;
   official_avg_points: number | null;
+  official_np_avg?: number | null;
+  official_np_opr?: number | null;
 };
 
 export type ScoutedTeam = {
   id: string;
   team_number: number;
   team_name: string | null;
+  event_code?: string;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -149,6 +152,8 @@ export type AssignmentStatus = 'assigned' | 'submitted';
 
 export type Match = {
   id: string;
+  event_code?: string;
+  event_season?: number;
   match_number: number;
   label: string | null;
   scheduled_time: string | null;
@@ -430,6 +435,7 @@ export type PitShift = {
 // ---- Hu's API mess -----------------------------------------------------------
 
 export interface TeamInfo {
+  team_avatar?: string | null;
   team_number: number;
   team_name: string | null;
 }
@@ -437,7 +443,7 @@ export interface TeamInfo {
 export interface MatchInfo {
   match_number: number;
   /** Display name for non-qualification matches; null falls back to "Match N". */
-  label?: string | null;
+  label: string | null;
   red1: number | null;
   red2: number | null;
   blue1: number | null;
@@ -452,5 +458,5 @@ export interface MatchInfo {
   blue_penalty?: number | null;
   has_been_played?: boolean;
   tournament_level?: string | null;
-  scheduled_time?: string | null;
+  scheduled_time: string | null;
 }

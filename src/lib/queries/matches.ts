@@ -14,7 +14,10 @@ import {
   isDemoMode,
 } from '@/lib/demo';
 import { notifyByFunctionalRole, notifyUsers } from '@/lib/notify';
-import { activeEventCode } from '@/lib/queries/settings';
+import { activeEventIdentity } from '@/lib/queries/settings';
+import { useActiveEventSetting } from '@/lib/use-active-event';
+import { useFTCScoutMatches } from '@/lib/queries/ftcscout-live';
+import { attachLiveMatch, mergeLiveMatches } from '@/lib/live-event';
 import type { Match, MatchReport, ScoutingAssignment } from '@/lib/types';
 import type { ParsedMatch } from '@/lib/csv';
 
@@ -36,24 +39,27 @@ export type AssignmentLite = Pick<
 >;
 export type MatchWithAssignments = Match & { assignments: AssignmentLite[] };
 
-export function useMatches() {
-  return useQuery({
-    queryKey: matchKeys.all,
+export function useMatches({ running = false, includeLiveOnly = false } = {}) {
+  const { code, season, setting } = useActiveEventSetting();
+  const live = useFTCScoutMatches(code, season, running);
+  const saved = useQuery({
+    queryKey: [...matchKeys.all, code, season],
+    enabled: !setting.isPending,
     queryFn: async (): Promise<MatchWithAssignments[]> => {
       if (isDemoMode()) return demoMatches();
 
-      const eventCode = await activeEventCode();
       let query = supabase
         .from('matches')
         .select('*, assignments:scouting_assignments(id, scouter_id, team_number, status)')
         .order('match_number');
-      if (eventCode) query = query.eq('event_code', eventCode);
+      if (code) query = query.eq('event_code', code).eq('event_season', season);
 
       const { data, error } = await query;
       if (error) throw error;
       return (data ?? []) as unknown as MatchWithAssignments[];
     },
   });
+  return { ...saved, live, data: mergeLiveMatches(saved.data ?? [], live.data, { includeLiveOnly }) };
 }
 
 export type MyAssignment = ScoutingAssignment & { match: Match | null };
@@ -80,7 +86,7 @@ export type AssignmentWithScouter = ScoutingAssignment & {
 };
 
 export function useMatchDetail(matchId: string) {
-  return useQuery({
+  const saved = useQuery({
     queryKey: matchKeys.detail(matchId),
     enabled: !!matchId,
     queryFn: async () => {
@@ -106,16 +112,23 @@ export function useMatchDetail(matchId: string) {
       };
     },
   });
+  const match = saved.data?.match;
+  const live = useFTCScoutMatches(match?.event_code ?? '', match?.event_season ?? 0);
+  const detail = live.data?.find((candidate) => candidate.match_number === match?.match_number);
+  return {
+    ...saved,
+    data: saved.data && { ...saved.data, match: match ? attachLiveMatch(match, detail) : null },
+  };
 }
 
 // ---- Mutations --------------------------------------------------------------
 
 /** Manually entered matches join the event currently being scouted. */
 async function upsertMatches(rows: Partial<Match>[]) {
-  const event_code = await activeEventCode();
+  const { code: event_code, season: event_season } = await activeEventIdentity();
   const { error } = await supabase
     .from('matches')
-    .upsert(rows.map((r) => ({ ...r, event_code })), { onConflict: 'event_code,match_number' });
+    .upsert(rows.map((r) => ({ ...r, event_code, event_season })), { onConflict: 'event_code,event_season,match_number' });
   if (error) throw error;
 }
 
@@ -201,10 +214,14 @@ export function useAutoAssign() {
     const candidates = (pool.length > 0 ? pool : scouters ?? []) as { id: string }[];
     if (candidates.length === 0) return { assigned: 0 };
 
-    const { data: matches } = await supabase
+    const { code, season } = await activeEventIdentity();
+    const { data: matches, error: matchError } = await supabase
       .from('matches')
       .select('id, label, match_number, assignments:scouting_assignments(id)')
+      .eq('event_code', code)
+      .eq('event_season', season)
       .order('match_number');
+    if (matchError) throw matchError;
     const unassigned = ((matches ?? []) as any[]).filter((m) => (m.assignments ?? []).length === 0);
 
     const rows = unassigned.map((m, i) => ({

@@ -1,10 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { currentSeason, getEventDetails } from '@/lib/api/ftcscout';
+import { currentSeason, getEventDetails, getEventStandings } from '@/lib/api/ftcscout';
 import { eventDateRange, eventSeason, ftcScoutEventUrl } from '@/lib/ftcscout-event';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it('reads NP OPR separately from average score and preserves zero and missing stats', async () => {
+  const avatar = 'https://cdn.ftcscout.org/avatars/example.png';
+  const teams = [
+    { teamNumber: 1, team: { name: 'One', avatar }, stats: { avg: { totalPoints: 90, totalPointsNp: 81 }, opr: { totalPointsNp: 0 } } },
+    { teamNumber: 2, team: { name: 'Two' }, stats: null },
+  ];
+  const request = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json({ data: { eventByCode: { teams } } }));
+  vi.stubGlobal('fetch', request);
+  const rows = await getEventStandings('TEST', 2026);
+  const query = JSON.parse(String(request.mock.calls[0][1].body)).query;
+  expect(query).toContain('opr { totalPointsNp }');
+  expect(query).toContain('team { name avatar }');
+  expect(rows[0]).toMatchObject({ npOpr: 0, avgPoints: 90, npAvg: 81, avatar });
+  expect(rows[1]).toMatchObject({ npOpr: null, npAvg: null, avatar: null });
 });
 
 describe('currentSeason', () => {

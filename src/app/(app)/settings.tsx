@@ -5,19 +5,15 @@ import { ConfirmationButton } from '@/components/ui/delete-button';
 import { AccountDeletionButton } from '@/components/account-deletion-button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
-import { Input } from '@/components/ui/input';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { WhatsNewModal } from '@/components/whats-new';
 import { APP_BUILD_LABEL } from '@/lib/app-version';
 import { useAuth } from '@/lib/auth';
-import { timeAgo } from '@/lib/format';
-import { useSyncFTCScout } from '@/lib/queries/ftcscout';
-import { ACTIVE_EVENT_KEY, useAppSetting } from '@/lib/queries/settings';
 import { supabase } from '@/lib/supabase';
 import { useThemeMode } from '@/lib/theme-mode';
 import { cn } from '@/lib/utils';
-import { Download, LogOut, Moon, Sparkles, Sun, SunMoon, type LucideIcon } from 'lucide-react-native';
+import { LogOut, Moon, Sparkles, Sun, SunMoon, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -116,70 +112,6 @@ function AccountCard() {
   );
 }
 
-function FTCScoutSyncCard() {
-  const syncFTC = useSyncFTCScout();
-  const { data: setting } = useAppSetting(ACTIVE_EVENT_KEY);
-
-  const savedEventCode = (setting?.value?.eventCode as string) ?? '';
-
-  // Initialize state from the already-loaded setting value when this component first mounts.
-  // Using a function initializer avoids any effect or ref.
-  const [eventCode, setEventCode] = React.useState(() => savedEventCode);
-
-  // if (profile?.role !== 'admin') return null;
-
-  const lastSynced = setting?.value?.last_synced
-    ? timeAgo(setting.value.last_synced as string)
-    : 'Never';
-
-  const handleSync = () => {
-    if (!eventCode.trim()) {
-      Alert.alert('Error', 'Please enter an event code.');
-      return;
-    }
-
-    syncFTC.mutate(eventCode.trim(), {
-      onSuccess: () => {
-        Alert.alert('Success', 'Event data synced from FTC Scout.');
-      },
-      onError: (err) => {
-        Alert.alert('Sync Failed', err.message);
-      }
-    });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>FTC Scout Integration</CardTitle>
-        <CardDescription>Sync match schedules and team lists from api.ftcscout.org</CardDescription>
-      </CardHeader>
-      <CardContent className="gap-4">
-        <View>
-          <Text className="mb-2 font-medium">Event Code</Text>
-          <Input 
-            placeholder="e.g. CAONCMP"
-            value={eventCode}
-            onChangeText={setEventCode}
-            editable={!syncFTC.isPending}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-        <View className="flex-row items-center gap-3">
-          <Button 
-            label="Sync Event Data" 
-            icon={Download} 
-            loading={syncFTC.isPending} 
-            onPress={handleSync} 
-          />
-          <Text variant="small">Last synced: {lastSynced}</Text>
-        </View>
-      </CardContent>
-    </Card>
-  );
-}
-
 function DiscordSettings() {
   const { profile, refreshProfile, isDemo } = useAuth();
   const [code, setCode] = React.useState<string | null>(null);
@@ -261,8 +193,6 @@ export default function SettingsScreen() {
   return (
     <Screen maxWidth="max-w-2xl">
       <ScreenHeader title="Settings" description="Personalize the app and manage your account." />
-
-      <FTCScoutSyncCard />
 
       <Card>
         <CardHeader>

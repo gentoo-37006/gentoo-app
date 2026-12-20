@@ -10,6 +10,7 @@ import { leaderboardRows, type Standing } from '@/lib/live-event';
 import { timeAgo } from '@/lib/format';
 import { OUR_TEAM_NUMBER } from '@/lib/team';
 import { cn } from '@/lib/utils';
+import { TeamIdentity } from './team-identity';
 
 const TOP = 8;
 
@@ -30,6 +31,7 @@ type Props = {
 export function LeaderboardCard({ standings, partners, opponents, running, updatedAt, refreshing, onRefresh }: Props) {
   const router = useRouter();
   const [showAll, setShowAll] = React.useState(false);
+  const [compact, setCompact] = React.useState(true);
   const keep = [OUR_TEAM_NUMBER, ...partners, ...opponents];
   const rows = showAll ? standings : leaderboardRows(standings, keep, TOP);
   const hasRp = standings.some((team) => team.rp != null);
@@ -39,11 +41,11 @@ export function LeaderboardCard({ standings, partners, opponents, running, updat
       <CardContent className="gap-3 p-5">
         <View className="flex-row flex-wrap items-center gap-2">
           <Icon as={ListOrdered} size={16} className="text-primary" />
-          <Text variant="label" className="text-muted-foreground">Leaderboard</Text>
+          <Text variant="title">Leaderboard</Text>
           {running && updatedAt ? <Badge variant="success" label="Live" /> : null}
           <View className="flex-1" />
           <Text variant="small">
-            {updatedAt ? `Updated ${timeAgo(new Date(updatedAt).toISOString())}` : 'From the last sync'}
+            {updatedAt ? `Updated ${timeAgo(new Date(updatedAt).toISOString())}` : 'Live standings unavailable'}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -57,16 +59,17 @@ export function LeaderboardCard({ standings, partners, opponents, running, updat
         </View>
 
         {standings.length === 0 ? (
-          <Text variant="muted">Rankings show here once the event is synced.</Text>
+          <Text variant="muted">Rankings appear when FTC Scout publishes them.</Text>
         ) : (
-          <View>
-            <View className="flex-row items-center gap-2 border-b border-border px-2 pb-1.5">
+          <View onLayout={(event) => setCompact(event.nativeEvent.layout.width < 540)}>
+            {!compact ? <View className="flex-row items-center gap-2 border-b border-border px-2 pb-1.5">
               <Text variant="small" className="w-8">#</Text>
               <Text variant="small" className="flex-1">Team</Text>
               <Text variant="small" className="w-14 text-right">W-L-T</Text>
               {hasRp ? <Text variant="small" className="w-10 text-right">RP</Text> : null}
-              <Text variant="small" className="w-12 text-right">Avg</Text>
-            </View>
+              <Text variant="small" className="w-14 text-right">NP AVG</Text>
+              <Text variant="small" className="w-16 text-right">NP OPR</Text>
+            </View> : null}
             {rows.map((team, index) => {
               const us = team.team_number === OUR_TEAM_NUMBER;
               const partner = partners.includes(team.team_number);
@@ -78,36 +81,47 @@ export function LeaderboardCard({ standings, partners, opponents, running, updat
                   {skipped ? <Text variant="small" className="px-2 leading-3">⋮</Text> : null}
                   <Pressable
                     accessibilityRole={team.team_id ? 'link' : 'text'}
-                    accessibilityLabel={`${team.rank != null ? `Rank ${team.rank}, ` : ''}team ${team.team_number}${team.team_name ? ` ${team.team_name}` : ''}, ${team.wins} wins, ${team.losses} losses, ${team.ties} ties`}
                     disabled={!team.team_id}
                     onPress={() => router.push(`/scouting/pit/${team.team_id}` as any)}
                     className={cn(
-                      'flex-row items-center gap-2 rounded-md px-2 py-1.5',
+                      'gap-1 rounded-md px-2 py-2',
+                      !compact && 'flex-row items-center gap-2',
                       team.team_id && 'hover:bg-accent/70 active:bg-accent',
                       us && 'bg-primary/10'
                     )}
                   >
-                    <Text className={cn('w-8 text-sm font-bold tabular-nums', us && 'text-primary')}>
-                      {team.rank ?? '—'}
-                    </Text>
-                    <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
-                      <Text numberOfLines={1} className="shrink text-sm">
-                        <Text className={cn('text-sm font-semibold tabular-nums', us && 'text-primary')}>{team.team_number}</Text>
-                        {team.team_name ? <Text variant="small">  {team.team_name}</Text> : null}
+                    <View className={cn('min-w-0 flex-row items-center gap-1.5', !compact && 'flex-1')}>
+                      <Text className={cn('w-8 text-sm font-bold tabular-nums', us && 'text-primary')}>
+                        {team.rank ?? '—'}
                       </Text>
+                      <TeamIdentity number={team.team_number} />
                       {us ? <Badge variant="default" label="Us" singleLine /> : null}
                       {partner ? <Badge variant="success" label="With" singleLine /> : null}
                       {opponent ? <Badge variant="warning" label="Vs" singleLine /> : null}
                     </View>
-                    <Text className="w-14 text-right text-sm tabular-nums">
-                      {team.rank != null ? `${team.wins}-${team.losses}-${team.ties}` : '—'}
-                    </Text>
-                    {hasRp ? (
-                      <Text className="w-10 text-right text-sm tabular-nums">{team.rp != null ? team.rp.toFixed(1) : '—'}</Text>
-                    ) : null}
-                    <Text className="w-12 text-right text-sm tabular-nums">
-                      {team.avg_points != null ? team.avg_points.toFixed(1) : '—'}
-                    </Text>
+                    {compact ? (
+                      <Text variant="small" className="flex-wrap tabular-nums">
+                        {[
+                          team.rank != null ? `${team.wins}-${team.losses}-${team.ties}` : 'Unranked',
+                          hasRp ? `RP ${team.rp?.toFixed(1) ?? '—'}` : null,
+                          `NP AVG ${team.np_avg?.toFixed(1) ?? '—'}`,
+                          `NP OPR ${team.np_opr?.toFixed(2) ?? '—'}`,
+                        ].filter(Boolean).join(' · ')}
+                      </Text>
+                    ) : (
+                      <>
+                      <Text className="w-14 text-right text-sm tabular-nums">
+                        {team.rank != null ? `${team.wins}-${team.losses}-${team.ties}` : '—'}
+                      </Text>
+                      {hasRp ? (
+                        <Text className="w-10 text-right text-sm tabular-nums">{team.rp != null ? team.rp.toFixed(1) : '—'}</Text>
+                      ) : null}
+                      <Text className="w-14 text-right text-sm tabular-nums">
+                        {team.np_avg?.toFixed(1) ?? '—'}
+                      </Text>
+                      <Text className="w-16 text-right text-sm tabular-nums">{team.np_opr?.toFixed(2) ?? '—'}</Text>
+                      </>
+                    )}
                   </Pressable>
                 </View>
               );

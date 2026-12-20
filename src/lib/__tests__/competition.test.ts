@@ -101,7 +101,13 @@ describe('eventStatus', () => {
 
   it('knows when it is over', () => {
     expect(eventStatus({ start: '2026-11-20', end: '2026-11-21' }, now).kind).toBe('finished');
-    expect(eventStatus({ start: '2026-11-25', end: '2026-11-25', finished: true }, now).kind).toBe('finished');
+  });
+
+  it('keeps the event live until the venue reaches the day after the end date', () => {
+    const event = { start: '2026-12-12', end: '2026-12-12', timezone: 'America/Toronto', finished: true };
+    expect(eventStatus(event, new Date('2026-12-13T01:30:00Z'))).toEqual({ kind: 'live', label: 'Today' });
+    expect(eventStatus(event, new Date('2026-12-13T05:00:00Z')).kind).toBe('finished');
+    expect(eventStatus({ ...event, timezone: 'Invalid/Zone' }, new Date(2026, 11, 12, 12)).kind).toBe('live');
   });
 
   it('falls back to the FTC Scout flags without dates', () => {

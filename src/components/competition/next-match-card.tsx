@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Timer } from 'lucide-react-native';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { TeamIdentity } from './team-identity';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { matchResult, matchSides, nextMatch, ourMatches } from '@/lib/competition';
@@ -34,20 +34,6 @@ function countdownParts(ms: number): { label: string; value: string }[] {
       ];
 }
 
-export function TeamChips({ teams, alliance, us }: { teams: number[]; alliance: 'red' | 'blue'; us?: boolean }) {
-  return (
-    <>
-      {teams.map((team) => (
-        <Badge
-          key={`${alliance}${team}`}
-          variant={alliance === 'red' ? 'destructive' : 'allianceBlue'}
-          label={us && team === OUR_TEAM_NUMBER ? `${team} (us)` : String(team)}
-        />
-      ))}
-    </>
-  );
-}
-
 /** One team in our next match with its rank and record, so nobody has to look it up. */
 function TeamLine({ team, alliance, standings }: { team: number; alliance: 'red' | 'blue'; standings: Standing[] }) {
   const router = useRouter();
@@ -58,7 +44,8 @@ function TeamLine({ team, alliance, standings }: { team: number; alliance: 'red'
     ? [
         `#${standing.rank}`,
         `${standing.wins}-${standing.losses}-${standing.ties}`,
-        standing.avg_points != null ? `${standing.avg_points.toFixed(1)} avg` : null,
+        standing.np_avg != null ? `${standing.np_avg.toFixed(1)} NP AVG` : null,
+        standing.np_opr != null ? `${standing.np_opr.toFixed(2)} NP OPR` : null,
       ]
         .filter(Boolean)
         .join(' · ')
@@ -66,13 +53,11 @@ function TeamLine({ team, alliance, standings }: { team: number; alliance: 'red'
   return (
     <Pressable
       accessibilityRole={teamId ? 'link' : 'text'}
-      accessibilityLabel={`Team ${team}${standing?.team_name ? ` ${standing.team_name}` : ''}${facts ? `, ${facts}` : ''}`}
       disabled={!teamId}
       onPress={() => router.push(`/scouting/pit/${teamId}` as any)}
-      className="min-w-0 shrink flex-row items-center gap-1.5 active:opacity-70"
+      className="min-w-0 gap-1 active:opacity-70"
     >
-      <Badge variant={alliance === 'red' ? 'destructive' : 'allianceBlue'} label={String(team)} singleLine />
-      {standing?.team_name ? <Text numberOfLines={1} className="shrink text-sm">{standing.team_name}</Text> : null}
+      <TeamIdentity number={team} alliance={alliance} />
       {facts ? <Text variant="small" className="tabular-nums">{facts}</Text> : null}
     </Pressable>
   );
@@ -101,15 +86,13 @@ export function NextMatchCard({ matches, standings = [] }: { matches: MatchWithA
       <CardContent className="gap-4 p-5">
         <View className="flex-row items-center gap-2">
           <Icon as={Timer} size={16} className="text-primary" />
-          <Text variant="label" className="text-muted-foreground">
-            Our next match
-          </Text>
+          <Text variant="title">Our next match</Text>
         </View>
 
         {!upcoming || !sides ? (
           <Text variant="muted">
             {ours.length === 0
-              ? `Team ${OUR_TEAM_NUMBER} has no matches in the synced schedule yet.`
+              ? 'We have no matches in the synced schedule yet.'
               : 'No more matches scheduled for us.'}
           </Text>
         ) : (

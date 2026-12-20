@@ -128,8 +128,8 @@ const EMPTY_STANDINGS: OfficialStats = {
 
 /** Official standings for the seeded teams, as the FTC Scout sync would store. */
 const DEMO_STANDINGS: OfficialStats[] = [
-  { official_rank: 2, official_wins: 7, official_losses: 2, official_ties: 0, official_avg_points: 148.6 },
-  { official_rank: 5, official_wins: 5, official_losses: 4, official_ties: 0, official_avg_points: 121.3 },
+  { official_rank: 2, official_wins: 7, official_losses: 2, official_ties: 0, official_avg_points: 148.6, official_np_avg: 138.6, official_np_opr: 81.35 },
+  { official_rank: 5, official_wins: 5, official_losses: 4, official_ties: 0, official_avg_points: 121.3, official_np_avg: 111.3, official_np_opr: 59.72 },
 ];
 
 const RETIRED_PIT_QUESTIONS = new Set(['q-auto', 'q-high', 'q-climb']);
@@ -454,6 +454,8 @@ export async function demoTeamScores(): Promise<TeamScore[]> {
         official_losses: team.official_losses,
         official_ties: team.official_ties,
         official_avg_points: team.official_avg_points,
+        official_np_avg: team.official_np_avg,
+        official_np_opr: team.official_np_opr,
       };
     })
     .sort((a, b) => b.score - a.score || a.team_number - b.team_number);
@@ -922,6 +924,20 @@ export async function demoCreateTask(vars: { project_id: string; title: string; 
   syncDemoProjectStatus(db, vars.project_id, true);
   await persist();
   return taskId;
+}
+
+export async function demoMoveTask(id: string, from: string, to: string) {
+  const db = await getDemoWorkspace();
+  const task = db.tasks.find((t) => t.id === id && t.project_id === from && !t.deleted_at);
+  if (!task || !db.projects.some((p) => p.id === to && !p.deleted_at)) {
+    throw new Error('Task or project unavailable.');
+  }
+  const moved = { ...task, project_id: to, updated_at: now() };
+  db.tasks = db.tasks.map((t) => t.id === id ? moved : t);
+  syncDemoProjectStatus(db, from);
+  syncDemoProjectStatus(db, to);
+  await persist();
+  return moved;
 }
 
 export async function demoUpdateTask(idValue: string, patch: Partial<Omit<Task, 'id' | 'project_id' | 'created_at' | 'updated_at'>>) {

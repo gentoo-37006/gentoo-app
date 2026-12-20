@@ -148,9 +148,7 @@ export function PitMapsCard({ eventCode }: { eventCode: string }) {
         <View className="flex-row items-center justify-between gap-2">
           <View className="flex-row items-center gap-2">
             <Icon as={MapIcon} size={16} className="text-primary" />
-            <Text variant="label" className="text-muted-foreground">
-              Pit maps
-            </Text>
+            <Text variant="title">Pit maps</Text>
           </View>
           {eventCode && !full ? (
             <Button variant="outline" size="sm" label="Add" icon={Plus} accessibilityLabel="Add a pit map" onPress={startAdding} />
@@ -158,7 +156,7 @@ export function PitMapsCard({ eventCode }: { eventCode: string }) {
         </View>
 
         {!eventCode ? (
-          <Text variant="muted">Sync an event in Settings to add its pit maps.</Text>
+          <Text variant="muted">Sync an event to add its pit maps.</Text>
         ) : maps.length === 0 ? (
           <View className="gap-1">
             <Text variant="muted">No pit maps yet.</Text>

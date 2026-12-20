@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { demoPicklist, demoSetPicklist, isDemoMode } from '@/lib/demo';
 import type { PicklistTier, TeamScore } from '@/lib/types';
 import { scoutingKeys } from '@/lib/queries/scouting';
-import { activeEventCode } from '@/lib/queries/settings';
+import { useActiveEventSetting } from '@/lib/use-active-event';
+import { useFTCScoutStandings } from '@/lib/queries/ftcscout-live';
 
 export const picklistKey = ['picklist'] as const;
 
@@ -30,14 +31,16 @@ export function tierSort(a: PicklistTeam, b: PicklistTeam): number {
 }
 
 export function usePicklist() {
-  return useQuery({
-    queryKey: picklistKey,
+  const { code, season, setting } = useActiveEventSetting();
+  const live = useFTCScoutStandings(code, season);
+  const saved = useQuery({
+    queryKey: [...picklistKey, code, season],
+    enabled: !setting.isPending,
     queryFn: async (): Promise<PicklistTeam[]> => {
       if (isDemoMode()) return demoPicklist();
 
-      const eventCode = await activeEventCode();
       let scoresQuery = supabase.from('team_scores').select('*');
-      if (eventCode) scoresQuery = scoresQuery.eq('event_code', eventCode);
+      if (code) scoresQuery = scoresQuery.eq('event_code', code);
 
       const [scores, teams, caps] = await Promise.all([
         scoresQuery,
@@ -79,6 +82,10 @@ export function usePicklist() {
       }));
     },
   });
+  const names = new Map((live.data ?? []).map((team) => [team.teamNumber, team.name]));
+  return { ...saved, data: saved.data?.map((team) => ({
+    ...team, team_name: names.get(team.team_number) ?? team.team_name,
+  })) };
 }
 
 function usePicklistMutation<TVars>(fn: (vars: TVars) => Promise<void>) {
@@ -98,6 +105,8 @@ function usePicklistMutation<TVars>(fn: (vars: TVars) => Promise<void>) {
  */
 export function useMoveTeam() {
   const qc = useQueryClient();
+  const { code, season } = useActiveEventSetting();
+  const key = [...picklistKey, code, season];
   return useMutation({
     mutationFn: async ({
       teamId,
@@ -137,9 +146,9 @@ export function useMoveTeam() {
     },
     onMutate: async ({ teamId, tier, orderedIds }) => {
       await qc.cancelQueries({ queryKey: picklistKey });
-      const previous = qc.getQueryData<PicklistTeam[]>(picklistKey);
+      const previous = qc.getQueryData<PicklistTeam[]>(key);
       const rankById = new Map(orderedIds.map((id, index) => [id, index + 1]));
-      qc.setQueryData<PicklistTeam[]>(picklistKey, (current) =>
+      qc.setQueryData<PicklistTeam[]>(key, (current) =>
         current?.map((team) => {
           const rank = rankById.get(team.id);
           if (team.id === teamId) {
@@ -148,10 +157,10 @@ export function useMoveTeam() {
           return rank === undefined ? team : { ...team, rank };
         })
       );
-      return { previous };
+      return { previous, key };
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous) qc.setQueryData(picklistKey, context.previous);
+      if (context?.previous) qc.setQueryData(context.key, context.previous);
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: picklistKey });

@@ -86,8 +86,7 @@ export function ResetScoutingCard() {
           </Text>
         </View>
         <Text variant="muted">
-          Start the next event with clean scouting. The match schedule, team list and official standings stay; they come
-          back from the FTC Scout sync anyway.
+          Clear the selected scouting data. Team and match references are kept.
         </Text>
         <View className="gap-1">
           {RESET_PARTS.map((part) => (

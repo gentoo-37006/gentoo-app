@@ -36,6 +36,9 @@ const live = (teamNumber: number, rank: number | null): LiveStanding => ({
   ties: 0,
   played: 3,
   avgPoints: 77,
+  npAvg: 70,
+  npOpr: 36.42,
+  avatar: 'https://cdn.ftcscout.org/avatars/test.png',
 });
 
 const match = (match_number: number, teams: number[], score?: [number, number], minute = match_number): ScoredMatch => ({
@@ -56,14 +59,14 @@ describe('standingsFrom', () => {
   it('orders the synced copy by rank, with unranked teams last', () => {
     const rows = standingsFrom([stored(3, null), stored(1, 2), stored(2, 1)], undefined);
     expect(rows.map((row) => row.team_number)).toEqual([2, 1, 3]);
-    expect(rows[0]).toMatchObject({ rank: 1, wins: 2, losses: 1, ties: 0, rp: null, avg_points: 50, team_id: 'id-2' });
+    expect(rows[0]).toMatchObject({ rank: 1, wins: 2, losses: 1, ties: 0, rp: null, np_avg: null, team_id: 'id-2' });
     expect(rows[2]).toMatchObject({ rank: null, wins: 0 });
   });
 
   it('prefers the live rankings and keeps our own ids for the links', () => {
     const rows = standingsFrom([stored(1, 1), stored(2, 2)], [live(1, 2), live(2, 1), live(9, 3)]);
     expect(rows.map((row) => row.team_number)).toEqual([2, 1, 9]);
-    expect(rows[0]).toMatchObject({ rank: 1, wins: 3, rp: 2.5, avg_points: 77, team_id: 'id-2', team_name: 'Live 2' });
+    expect(rows[0]).toMatchObject({ rank: 1, wins: 3, rp: 2.5, np_avg: 70, np_opr: 36.42, team_avatar: live(2, 1).avatar, team_id: 'id-2', team_name: 'Live 2' });
     // A team FTC Scout lists and we never synced still shows, without a link.
     expect(rows[2].team_id).toBeNull();
   });
@@ -120,6 +123,22 @@ describe('mergeLiveMatches', () => {
     expect(merged.map((m) => m.match_number)).toEqual([1, 21001]);
     expect(merged[1]).toMatchObject({ label: 'Playoff 1', red1: 1, blue2: 4 });
     expect(isLiveOnly(merged[1])).toBe(true);
+  });
+
+  it('keeps only assignable matches for scouting and preserves manually entered slots', () => {
+    const saved = { ...match(1, [111, 222, 333, 444]), assignments: [{ id: 'assignment-1' }] };
+    const fresh = { ...toMatchInfo(liveMatch(1, true)), red1: null, scheduled_time: null };
+    const merged = mergeLiveMatches([saved], [fresh, toMatchInfo(liveMatch(21001, false))], {
+      includeLiveOnly: false,
+    });
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({
+      id: saved.id,
+      assignments: saved.assignments,
+      red1: 111,
+      scheduled_time: saved.scheduled_time,
+      red_score: 30,
+    });
   });
 });
 

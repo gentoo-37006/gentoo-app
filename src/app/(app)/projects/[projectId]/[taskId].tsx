@@ -32,6 +32,7 @@ import { TaskTagsSelect } from '@/components/task-tags-select';
 import {
   useAllTasks,
   useDeleteTask,
+  useMoveTask,
   useProject,
   useProjects,
   useUpdateTask,
@@ -41,7 +42,6 @@ import { useAuth } from '@/lib/auth';
 import { pingAssignees, pingCooldownRemaining } from '@/lib/ping-task';
 import { PRIORITIES, TASK_STATUSES, type Profile, type TaskStatus } from '@/lib/types';
 import { priorityVariant, taskStatusVariant } from '@/lib/task-style';
-import { cn } from '@/lib/utils';
 
 function TaskField({
   icon,
@@ -206,6 +206,7 @@ export default function TaskNotesScreen() {
   const { data: allTasks } = useAllTasks();
   const { data: projects } = useProjects();
   const update = useUpdateTask();
+  const move = useMoveTask();
   const deleteTask = useDeleteTask();
   const task = data?.tasks.find((t) => t.id === taskId);
 
@@ -216,7 +217,6 @@ export default function TaskNotesScreen() {
   const [pingNotice, setPingNotice] = React.useState<string | null>(null);
   const [blockerError, setBlockerError] = React.useState<string | null>(null);
   const [startError, setStartError] = React.useState<string | null>(null);
-  const [projectHovered, setProjectHovered] = React.useState(false);
   const titleSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -507,17 +507,25 @@ export default function TaskNotesScreen() {
         </TaskField>
 
         <TaskField icon={FolderKanban} label="Project">
-          <Pressable
-            onHoverIn={() => setProjectHovered(true)}
-            onHoverOut={() => setProjectHovered(false)}
-            className={cn(
-              'min-h-10 w-full justify-center rounded-md px-2 active:bg-accent',
-              projectHovered && 'bg-accent'
-            )}
-            onPress={() => router.push(backHref as any)}
-          >
-            <Text className="text-sm font-medium">{project?.name ?? 'Project'}</Text>
-          </Pressable>
+          <Select
+            options={(projects ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+            value={task.project_id}
+            placeholder={project?.name ?? 'Project'}
+            className="h-10 rounded-md border-transparent bg-transparent px-2 hover:bg-accent"
+            onChange={(destination) => {
+              if (destination === projectId || move.isPending) return;
+              finishTitleEditing();
+              flushNotes();
+              move.mutate({ id: task.id, from: projectId, to: destination }, {
+                onSuccess: () => router.replace({
+                  pathname: '/projects/[projectId]/[taskId]',
+                  params: { projectId: destination, taskId },
+                }),
+              });
+            }}
+          />
+          {move.isPending ? <ActivityIndicator size="small" /> : null}
+          {move.isError ? <Text className="text-xs text-destructive">Could not move task. Try again.</Text> : null}
         </TaskField>
 
         <TaskField icon={Flag} label="Priority">

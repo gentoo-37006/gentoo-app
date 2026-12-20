@@ -7,6 +7,7 @@ import {
   demoDeleteProject,
   demoDeleteTask,
   demoDeleteTaskForever,
+  demoMoveTask,
   demoMyOpenTaskCount,
   demoMyTasks,
   demoProject,
@@ -420,6 +421,31 @@ export function useCreateTask() {
       }
     );
     return created.id as string;
+  });
+}
+
+export function useMoveTask() {
+  const qc = useQueryClient();
+  return useProjectsMutation<{ id: string; from: string; to: string }>(async ({ id, from, to }) => {
+    let moved: Task;
+    if (isDemoMode()) {
+      moved = await demoMoveTask(id, from, to);
+    } else {
+      const { data, error } = await supabase
+        .from('tasks')
+        .update({ project_id: to, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('project_id', from)
+        .is('deleted_at', null)
+        .select('*')
+        .single();
+      if (error) throw error;
+      moved = data as Task;
+    }
+    // A previously visited destination can render before its refetch finishes.
+    qc.setQueryData<{ project: Project | null; tasks: Task[] }>(taskKeys.project(to), (cached) =>
+      cached && { ...cached, tasks: [...cached.tasks.filter((task) => task.id !== id), moved] }
+    );
   });
 }
 

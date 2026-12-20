@@ -115,6 +115,7 @@ export function ourRecord(matches: ScoredMatch[], team: number): { wins: number;
 export type EventTiming = {
   start: string | null;
   end: string | null;
+  timezone?: string | null;
   started?: boolean | null;
   ongoing?: boolean | null;
   finished?: boolean | null;
@@ -126,21 +127,40 @@ export type EventStatus =
   | { kind: 'finished'; label: string }
   | { kind: 'unknown'; label: string };
 
-/** Where the event stands on the viewer's calendar: "In 3 days", "Day 1 of 2", "Finished". */
+function eventDayNumber(now: Date, timezone: string | null | undefined): number {
+  if (timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(now);
+      const getPart = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
+      const day = dayNumber(`${getPart('year')}-${getPart('month')}-${getPart('day')}`);
+      if (day != null) return day;
+    } catch {
+      // A missing or invalid venue time zone falls back to the device calendar.
+    }
+  }
+  return localDayNumber(now);
+}
+
+/** Date-only events stay live through the end of their final day at the venue. */
 export function eventStatus(event: EventTiming, now: Date): EventStatus {
-  const today = localDayNumber(now);
+  const today = eventDayNumber(now, event.timezone);
   const start = dayNumber(event.start);
   const end = dayNumber(event.end) ?? start;
   if (start === null || end === null) {
-    if (event.finished) return { kind: 'finished', label: 'Finished' };
     if (event.ongoing) return { kind: 'live', label: 'Happening now' };
+    if (event.finished) return { kind: 'finished', label: 'Finished' };
     return { kind: 'unknown', label: 'Dates not announced' };
   }
   if (today < start) {
     const days = start - today;
     return { kind: 'upcoming', label: days === 1 ? 'Starts tomorrow' : `Starts in ${days} days` };
   }
-  if (today > end || (event.finished && today >= end)) return { kind: 'finished', label: 'Finished' };
+  if (today > end) return { kind: 'finished', label: 'Finished' };
   const length = end - start + 1;
   return { kind: 'live', label: length > 1 ? `Day ${today - start + 1} of ${length}` : 'Today' };
 }

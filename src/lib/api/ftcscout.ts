@@ -91,7 +91,19 @@ export async function getEventStandings(eventCode: string, season: number): Prom
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        query: `query EventStandings($season: Int!, $code: String!) { eventByCode(season: $season, code: $code) { teams { teamNumber team { name } stats { ... on TeamEventStats${Math.trunc(season)} { rank rp wins losses ties qualMatchesPlayed avg { totalPoints } } } } } }`,
+        query: `query EventStandings($season: Int!, $code: String!) {
+          eventByCode(season: $season, code: $code) {
+            teams {
+              teamNumber
+              team { name avatar }
+              stats { ... on TeamEventStats${Math.trunc(season)} {
+                rank rp wins losses ties qualMatchesPlayed
+                avg { totalPoints totalPointsNp }
+                opr { totalPointsNp }
+              } }
+            }
+          }
+        }`,
         variables: { season, code: eventCode },
       }),
       signal: controller.signal,
@@ -103,6 +115,8 @@ export async function getEventStandings(eventCode: string, season: number): Prom
     return teams.map((team) => ({
       teamNumber: team.teamNumber,
       name: team.team?.name ?? null,
+      avatar: team.team?.avatar ?? null,
+      npOpr: team.stats?.opr?.totalPointsNp ?? null,
       rank: team.stats?.rank ?? null,
       rp: team.stats?.rp ?? null,
       wins: team.stats?.wins ?? 0,
@@ -110,6 +124,7 @@ export async function getEventStandings(eventCode: string, season: number): Prom
       ties: team.stats?.ties ?? 0,
       played: team.stats?.qualMatchesPlayed ?? 0,
       avgPoints: team.stats?.avg?.totalPoints ?? null,
+      npAvg: team.stats?.avg?.totalPointsNp ?? null,
     }));
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
@@ -191,7 +206,7 @@ export async function getEventTeams(eventCode: string, season = currentSeason())
 function generateBatchQuery(teamsChunk: TeamInfo[]) {
   const aliasFields = teamsChunk.map((team) => `
     team_${team.team_number}: teamByNumber(number: ${team.team_number}) {
-      name
+      name avatar
     }
   `).join('\n');
 
@@ -224,6 +239,7 @@ export async function populateTeamNames( teams: TeamInfo[]): Promise<TeamInfo[]>
         return {
           ...team,
           team_name: fetchedTeam?.name ?? team.team_name,
+          team_avatar: fetchedTeam?.avatar ?? null,
         };
       });
 

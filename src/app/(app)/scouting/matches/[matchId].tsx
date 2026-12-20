@@ -175,13 +175,16 @@ function ReportForm({
 }) {
   const submit = useSubmitMatchReport();
   const teams = matchTeamNumbers(match);
-  const [team, setTeam] = React.useState<number | null>(defaultTeam ?? teams[0] ?? null);
+  const [selectedTeam, setTeam] = React.useState<number | null>(null);
   const [manualTeam, setManualTeam] = React.useState('');
   const [rating, setRating] = React.useState<number | null>(null);
   const [defense, setDefense] = React.useState(false);
   const [notes, setNotes] = React.useState('');
   const [done, setDone] = React.useState(false);
 
+  const team = selectedTeam != null && teams.includes(selectedTeam)
+    ? selectedTeam
+    : defaultTeam != null && teams.includes(defaultTeam) ? defaultTeam : teams[0];
   const teamNumber = teams.length > 0 ? team : parseInt(manualTeam, 10);
   const canSubmit = Number.isFinite(teamNumber as number) && (teamNumber as number) > 0 && !submit.isPending;
 

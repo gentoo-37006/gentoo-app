@@ -3,12 +3,12 @@ import { render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useAppSetting } from '@/lib/queries/settings';
-import { useFTCScoutEvent } from '@/lib/queries/ftcscout';
+import { useFTCScoutEvent } from '@/lib/queries/ftcscout-live';
 import { useHomeRoute } from '@/lib/use-home-route';
 
 jest.mock('@/lib/auth', () => ({ useAuth: jest.fn() }));
 jest.mock('@/lib/queries/settings', () => ({ ACTIVE_EVENT_KEY: 'active_event', useAppSetting: jest.fn() }));
-jest.mock('@/lib/queries/ftcscout', () => ({ useFTCScoutEvent: jest.fn() }));
+jest.mock('@/lib/queries/ftcscout-live', () => ({ useFTCScoutEvent: jest.fn() }));
 jest.mock('@/lib/use-now', () => ({ useNow: () => new Date(2026, 10, 10, 12).getTime() }));
 
 function Probe({ enabled = true }: { enabled?: boolean }) {

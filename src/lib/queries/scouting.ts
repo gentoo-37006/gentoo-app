@@ -12,11 +12,15 @@ import {
   isDemoMode,
 } from '@/lib/demo';
 import { activeEventCode } from '@/lib/queries/settings';
+import { useActiveEventSetting } from '@/lib/use-active-event';
+import { useFTCScoutStandings } from '@/lib/queries/ftcscout-live';
+import type { LiveStanding } from '@/lib/live-event';
 import type {
   CapabilityQuestion,
   PitAnswer,
   PitEntry,
   PitReportInput,
+  OfficialStats,
   ScoutedTeam,
   TeamScore,
 } from '@/lib/types';
@@ -27,6 +31,18 @@ export const scoutingKeys = {
   team: (id: string) => ['scouted_team', id] as const,
   teamEntries: (teamId: string) => ['team_entries', teamId] as const,
 };
+
+function liveOfficialStats(standing: LiveStanding): OfficialStats {
+  return {
+    official_rank: standing.rank,
+    official_wins: standing.played > 0 ? standing.wins : null,
+    official_losses: standing.played > 0 ? standing.losses : null,
+    official_ties: standing.played > 0 ? standing.ties : null,
+    official_avg_points: standing.avgPoints,
+    official_np_avg: standing.npAvg,
+    official_np_opr: standing.npOpr,
+  };
+}
 
 async function currentUserId(): Promise<string | undefined> {
   if (isDemoMode()) return demoCurrentUserId();
@@ -54,20 +70,27 @@ export function useCapabilityQuestions(activeOnly = true) {
 }
 
 export function useTeamScores() {
-  return useQuery({
-    queryKey: scoutingKeys.teamScores,
+  const { code, season, setting } = useActiveEventSetting();
+  const live = useFTCScoutStandings(code, season);
+  const saved = useQuery({
+    queryKey: [...scoutingKeys.teamScores, code, season],
+    enabled: !setting.isPending,
     queryFn: async (): Promise<TeamScore[]> => {
       if (isDemoMode()) return demoTeamScores();
 
-      const eventCode = await activeEventCode();
       let query = supabase.from('team_scores').select('*').order('team_number');
-      if (eventCode) query = query.eq('event_code', eventCode);
+      if (code) query = query.eq('event_code', code);
 
       const { data, error } = await query;
       if (error) throw error;
       return (data ?? []) as TeamScore[];
     },
   });
+  const byNumber = new Map((live.data ?? []).map((standing) => [standing.teamNumber, standing]));
+  return { ...saved, data: saved.data?.map((team) => {
+    const standing = byNumber.get(team.team_number);
+    return standing ? { ...team, ...liveOfficialStats(standing), team_name: standing.name ?? team.team_name } : team;
+  }) };
 }
 
 export type EntryWithDetails = Pick<
@@ -78,7 +101,8 @@ export type EntryWithDetails = Pick<
 };
 
 export function useTeamDetail(teamId: string) {
-  return useQuery({
+  const { code, season } = useActiveEventSetting();
+  const saved = useQuery({
     queryKey: scoutingKeys.team(teamId),
     enabled: !!teamId,
     queryFn: async () => {
@@ -107,6 +131,15 @@ export function useTeamDetail(teamId: string) {
       };
     },
   });
+  const team = saved.data?.team;
+  const live = useFTCScoutStandings(team?.event_code === code ? code : '', season);
+  const standing = live.data?.find((candidate) => candidate.teamNumber === team?.team_number);
+  return {
+    ...saved,
+    data: saved.data && team && standing
+      ? { ...saved.data, team: { ...team, ...liveOfficialStats(standing), team_name: standing.name ?? team.team_name, stats_synced_at: null } }
+      : saved.data,
+  };
 }
 
 // ---- Submit a pit scouting report ------------------------------------------

@@ -35,6 +35,7 @@ import { formatDayLabel, formatTime, timeUntil } from '@/lib/format';
 import type { MatchWithAssignments } from '@/lib/queries/matches';
 import { useSaveEventAgenda } from '@/lib/queries/event-agenda';
 import { OUR_TEAM_NUMBER } from '@/lib/team';
+import { MatchTeams } from './team-identity';
 import { matchTitle } from '@/lib/types';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
@@ -73,9 +74,7 @@ export function EventScheduleCard({
         <View className="flex-row items-center justify-between gap-2">
           <View className="flex-row items-center gap-2">
             <Icon as={CalendarClock} size={16} className="text-primary" />
-            <Text variant="label" className="text-muted-foreground">
-              Event schedule
-            </Text>
+            <Text variant="title">Event schedule</Text>
           </View>
           {canEdit && eventCode ? (
             <Button variant="outline" size="sm" label="Edit" icon={Pencil} accessibilityLabel="Edit the event schedule" onPress={onEdit} />
@@ -83,7 +82,7 @@ export function EventScheduleCard({
         </View>
 
         {!eventCode ? (
-          <Text variant="muted">Sync an event in Settings to plan its schedule.</Text>
+          <Text variant="muted">Sync an event to plan its schedule.</Text>
         ) : days.length === 0 ? (
           <View className="gap-1">
             <Text variant="muted">Nothing scheduled yet.</Text>
@@ -106,37 +105,36 @@ export function EventScheduleCard({
                     <View
                       key={entry.key}
                       className={cn(
-                        'flex-row gap-3 rounded-md border px-3 py-2.5',
+                        'gap-2 rounded-md border px-3 py-2.5',
                         entry.state === 'now' ? 'border-success bg-success/10' : entry.state === 'next' ? 'border-primary/60 bg-primary/5' : 'border-border',
                         past && 'opacity-60'
                       )}
                     >
-                      <View className="w-[92px]">
-                        <Text className="text-sm font-semibold tabular-nums">
-                          {entry.kind === 'agenda' ? timeRange(entry.item.start, entry.item.end) : formatTime(entry.match.scheduled_time!)}
-                        </Text>
-                      </View>
-                      <View className="min-w-0 flex-1 gap-0.5">
-                        <View className="flex-row flex-wrap items-center gap-2">
-                          <Text className={cn('text-sm font-semibold', past && 'line-through')}>
-                            {entry.kind === 'agenda' ? entry.item.title : `${matchTitle(entry.match)} · ${sides?.alliance === 'red' ? 'Red' : 'Blue'} alliance`}
+                      <View className="flex-row gap-3">
+                        <View className="w-[92px]">
+                          <Text className="text-sm font-semibold tabular-nums">
+                            {entry.kind === 'agenda' ? timeRange(entry.item.start, entry.item.end) : formatTime(entry.match.scheduled_time!)}
                           </Text>
-                          {badge ? <Badge variant={badge.variant} label={badge.label} /> : null}
                         </View>
-                        {entry.kind === 'agenda' ? (
-                          <>
-                            <Text variant="small">
-                              {kindLabel(entry.item.kind)}
-                              {entry.item.location ? ` · ${entry.item.location}` : ''}
+                        <View className="min-w-0 flex-1 gap-0.5">
+                          <View className="flex-row flex-wrap items-center gap-2">
+                            <Text className={cn('text-sm font-semibold', past && 'line-through')}>
+                              {entry.kind === 'agenda' ? entry.item.title : `${matchTitle(entry.match)} · ${sides?.alliance === 'red' ? 'Red' : 'Blue'} alliance`}
                             </Text>
-                            {entry.item.notes && !past ? <Text variant="small" className="text-foreground">{entry.item.notes}</Text> : null}
-                          </>
-                        ) : sides ? (
-                          <Text variant="small">
-                            with {sides.partners.join(', ') || '—'} · vs {sides.opponents.join(', ')}
-                          </Text>
-                        ) : null}
+                            {badge ? <Badge variant={badge.variant} label={badge.label} /> : null}
+                          </View>
+                          {entry.kind === 'agenda' ? (
+                            <>
+                              <Text variant="small">
+                                {kindLabel(entry.item.kind)}
+                                {entry.item.location ? ` · ${entry.item.location}` : ''}
+                              </Text>
+                              {entry.item.notes && !past ? <Text variant="small" className="text-foreground">{entry.item.notes}</Text> : null}
+                            </>
+                          ) : null}
+                        </View>
                       </View>
+                      {sides ? <MatchTeams {...sides} /> : null}
                     </View>
                   );
                 })}
@@ -173,9 +171,7 @@ export function JudgingCard({
       <CardContent className="gap-3 p-5">
         <View className="flex-row items-center gap-2">
           <Icon as={Gavel} size={16} className="text-primary" />
-          <Text variant="label" className="text-muted-foreground">
-            Judging
-          </Text>
+          <Text variant="title">Judging</Text>
         </View>
         {judging.length === 0 ? (
           <View className="items-start gap-2">

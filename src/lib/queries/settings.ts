@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { demoAppSetting, demoSetAppSetting, isDemoMode } from '@/lib/demo';
 import type { AppSetting } from '@/lib/types';
+import { eventSeason } from '@/lib/ftcscout-event';
 
 export const ACTIVE_EVENT_KEY = 'active_event';
 
@@ -11,13 +12,19 @@ export function appSettingKey(key: string) {
 
 /** Event the app is scoped to; '' until an event has been synced. */
 export async function activeEventCode(): Promise<string> {
-  if (isDemoMode()) return '';
-  const { data } = await supabase
+  return (await activeEventIdentity()).code;
+}
+
+export async function activeEventIdentity(): Promise<{ code: string; season: number }> {
+  if (isDemoMode()) return { code: '', season: 0 };
+  const { data, error } = await supabase
     .from('app_settings')
     .select('value')
     .eq('key', ACTIVE_EVENT_KEY)
     .maybeSingle();
-  return (data?.value?.eventCode as string) ?? '';
+  if (error) throw error;
+  const code = typeof data?.value?.eventCode === 'string' ? data.value.eventCode.trim() : '';
+  return { code, season: code ? eventSeason(data?.value, new Date()) : 0 };
 }
 
 export function useAppSetting(key: string, { enabled = true }: { enabled?: boolean } = {}) {
