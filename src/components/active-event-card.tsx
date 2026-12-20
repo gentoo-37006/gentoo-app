@@ -229,18 +229,16 @@ export function ActiveEventCard({ onConfigure }: { onConfigure: () => void }) {
               </View>
             ) : null}
           </CardContent>
-          <CardFooter className="flex-wrap justify-between gap-3 border-t border-border py-3">
-            <View className="max-w-full shrink flex-row flex-wrap gap-2">
-              {details?.liveStreamURL ? <LinkButton label="Livestream" icon={Tv} url={details.liveStreamURL} /> : null}
-              {details?.website ? <LinkButton label="Event website" icon={Globe} url={details.website} /> : null}
-              <LinkButton
-                label="FTCScout"
-                icon={ExternalLink}
-                accessibilityLabel="View event on FTCScout"
-                url={ftcScoutEventUrl(season, code)}
-              />
-            </View>
-            {synced ? <Text variant="small">Last synced {synced}</Text> : null}
+          <CardFooter className="flex-wrap gap-x-2 gap-y-3 border-t border-border py-3">
+            {details?.liveStreamURL ? <LinkButton label="Livestream" icon={Tv} url={details.liveStreamURL} /> : null}
+            <LinkButton
+              label="FTCScout"
+              icon={ExternalLink}
+              accessibilityLabel="View event on FTCScout"
+              url={ftcScoutEventUrl(season, code)}
+            />
+            {details?.website ? <LinkButton label="Event website" icon={Globe} url={details.website} /> : null}
+            {synced ? <Text variant="small" className="ml-auto shrink-0">Last synced {synced}</Text> : null}
           </CardFooter>
         </>
       )}

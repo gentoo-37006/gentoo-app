@@ -8,7 +8,7 @@ import type { Standing } from '@/lib/live-event';
 jest.mock('expo-router', () => ({ useRouter: () => ({}) }));
 jest.mock('@/lib/demo', () => ({ isDemoMode: () => true }));
 
-it('shows names and fallback initials alongside team numbers and compact stats', async () => {
+it('shows the default team icon beside names, numbers, and compact stats', async () => {
   const team: Standing = {
     team_number: 123, team_name: 'Team Example', team_avatar: null, team_id: null,
     rank: 2, rp: 3, wins: 2, losses: 0, ties: 0, np_avg: 100, np_opr: 42.75,
@@ -24,9 +24,12 @@ it('shows names and fallback initials alongside team numbers and compact stats',
     </QueryClientProvider>
   );
   expect(screen.getAllByText('Team Example')).toHaveLength(2);
-  expect(screen.getAllByText('TE')).toHaveLength(2);
+  expect(screen.getAllByLabelText('Default team icon')).toHaveLength(2);
   expect(screen.getAllByText('123')).toHaveLength(2);
-  expect(screen.getByText(/NP AVG 100.0 .*NP OPR 42.75/)).toBeTruthy();
+  expect(screen.getByText('NP AVG')).toBeTruthy();
+  expect(screen.getByText('100.0')).toBeTruthy();
+  expect(screen.getByText('NP OPR')).toBeTruthy();
+  expect(screen.getByText('42.75')).toBeTruthy();
   await screen.unmount();
   client.clear();
 });

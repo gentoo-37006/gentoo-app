@@ -10,6 +10,8 @@ import { OUR_TEAM_NAME, OUR_TEAM_NUMBER } from '@/lib/team';
 import type { TeamInfo } from '@/lib/types';
 
 const Teams = React.createContext(new Map<number, TeamInfo>());
+// The default .team-avatar image from FIRST FTC Scoring's composed avatar stylesheet.
+const FIRST_TEAM_AVATAR = require('../../../assets/images/first-team-avatar.png');
 
 export function CompetitionTeams({ roster, numbers, children }: {
   roster: TeamInfo[];
@@ -36,18 +38,38 @@ export function CompetitionTeams({ roster, numbers, children }: {
   return <Teams.Provider value={directory}>{children}</Teams.Provider>;
 }
 
-export function TeamIdentity({ number, alliance }: { number: number; alliance?: 'red' | 'blue' }) {
+export function TeamIdentity({ number, alliance, stacked = false }: {
+  number: number;
+  alliance?: 'red' | 'blue';
+  stacked?: boolean;
+}) {
   const team = React.useContext(Teams).get(number);
   const name = team?.team_name?.trim() || (number === OUR_TEAM_NUMBER ? OUR_TEAM_NAME : 'Name unavailable');
   return (
     <View className="min-w-0 shrink flex-row items-center gap-1.5">
-      <Avatar key={team?.team_avatar} name={name} uri={team?.team_avatar} size={22} className="rounded-sm" />
-      {alliance ? (
-        <Badge variant={alliance === 'red' ? 'destructive' : 'allianceBlue'} label={String(number)} singleLine />
+      <Avatar
+        key={team?.team_avatar}
+        name={name}
+        uri={team?.team_avatar}
+        fallbackImage={{ source: FIRST_TEAM_AVATAR, label: 'Default team icon' }}
+        size={stacked ? 28 : 22}
+        className="rounded-sm"
+      />
+      {stacked ? (
+        <View className="min-w-0 flex-1">
+          <Text className="text-sm font-semibold web:break-words">{name}</Text>
+          <Text variant="small" className="tabular-nums">{number}</Text>
+        </View>
       ) : (
-        <Text className="text-sm font-semibold tabular-nums">{number}</Text>
+        <>
+          {alliance ? (
+            <Badge variant={alliance === 'red' ? 'destructive' : 'allianceBlue'} label={String(number)} singleLine />
+          ) : (
+            <Text className="text-sm font-semibold tabular-nums">{number}</Text>
+          )}
+          <Text className="shrink text-sm">{name}</Text>
+        </>
       )}
-      <Text className="shrink text-sm">{name}</Text>
     </View>
   );
 }
