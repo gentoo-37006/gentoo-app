@@ -5,6 +5,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import { ExternalLink, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react-native';
+import { DragOverlayProvider } from '@/components/drag-overlay';
 import { Button } from '@/components/ui/button';
 import { DeleteButton } from '@/components/ui/delete-button';
 import { FadeModal } from '@/components/ui/fade-modal';
@@ -128,58 +129,60 @@ export function PitMapViewer({
     <FadeModal visible={!!map} onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider initialMetrics={initialWindowMetrics} style={{ flex: 1 }}>
-          <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
-            <View className="flex-row items-center gap-2 border-b border-border px-3 py-2">
-              <Text variant="title" numberOfLines={1} className="min-w-0 flex-1">
-                {map?.title ?? ''}
-              </Text>
-              {isWeb && url ? (
-                <>
-                  <Button
+          <DragOverlayProvider>
+            <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background">
+              <View className="flex-row items-center gap-2 border-b border-border px-3 py-2">
+                <Text variant="title" numberOfLines={1} className="min-w-0 flex-1">
+                  {map?.title ?? ''}
+                </Text>
+                {isWeb && url ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      icon={zoomed ? ZoomOut : ZoomIn}
+                      accessibilityLabel={zoomed ? 'Fit the map to the window' : 'Zoom in on the map'}
+                      onPress={() => setZoomed((z) => !z)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      icon={ExternalLink}
+                      accessibilityLabel="Open the map in a new tab"
+                      onPress={() => window.open(url, '_blank', 'noopener')}
+                    />
+                  </>
+                ) : null}
+                {canRemove ? (
+                  <DeleteButton
                     variant="ghost"
                     size="icon"
-                    icon={zoomed ? ZoomOut : ZoomIn}
-                    accessibilityLabel={zoomed ? 'Fit the map to the window' : 'Zoom in on the map'}
-                    onPress={() => setZoomed((z) => !z)}
+                    icon={Trash2}
+                    accessibilityLabel="Remove this pit map"
+                    disabled={removing}
+                    onPress={onRemove}
                   />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    icon={ExternalLink}
-                    accessibilityLabel="Open the map in a new tab"
-                    onPress={() => window.open(url, '_blank', 'noopener')}
-                  />
-                </>
+                ) : null}
+                <Button variant="ghost" size="icon" icon={X} accessibilityLabel="Close the map" onPress={onClose} />
+              </View>
+              <View className="min-h-0 flex-1 overflow-hidden bg-muted">
+                {!url ? (
+                  <View className="flex-1 items-center justify-center">
+                    <Text variant="muted">{url === null ? 'This map could not be loaded.' : 'Loading…'}</Text>
+                  </View>
+                ) : isWeb ? (
+                  <WebZoomImage url={url} zoomed={zoomed} />
+                ) : (
+                  <NativeZoomImage key={map?.id} url={url} />
+                )}
+              </View>
+              {!isWeb ? (
+                <Text variant="small" className="px-4 py-2 text-center">
+                  Pinch or double tap to zoom.
+                </Text>
               ) : null}
-              {canRemove ? (
-                <DeleteButton
-                  variant="ghost"
-                  size="icon"
-                  icon={Trash2}
-                  accessibilityLabel="Remove this pit map"
-                  disabled={removing}
-                  onPress={onRemove}
-                />
-              ) : null}
-              <Button variant="ghost" size="icon" icon={X} accessibilityLabel="Close the map" onPress={onClose} />
-            </View>
-            <View className="min-h-0 flex-1 overflow-hidden bg-muted">
-              {!url ? (
-                <View className="flex-1 items-center justify-center">
-                  <Text variant="muted">{url === null ? 'This map could not be loaded.' : 'Loading…'}</Text>
-                </View>
-              ) : isWeb ? (
-                <WebZoomImage url={url} zoomed={zoomed} />
-              ) : (
-                <NativeZoomImage key={map?.id} url={url} />
-              )}
-            </View>
-            {!isWeb ? (
-              <Text variant="small" className="px-4 py-2 text-center">
-                Pinch or double tap to zoom.
-              </Text>
-            ) : null}
-          </SafeAreaView>
+            </SafeAreaView>
+          </DragOverlayProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </FadeModal>

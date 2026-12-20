@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import { Trash2 } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   buttonTextVariants,
   buttonVariants,
   type ButtonProps,
 } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { ConfirmationMenu } from '@/components/ui/confirmation-menu';
 import { Text, TextClassContext } from '@/components/ui/text';
 import {
   DeleteTooltipPortal,
@@ -30,8 +32,9 @@ import { cn } from '@/lib/utils';
 
 const TOOLTIP_VIEWPORT_MARGIN = 8;
 const TOOLTIP_ANCHOR_GAP = 8;
-const MOBILE_CONFIRM_DEBOUNCE_MS = 750;
-const MOBILE_CONFIRM_TIMEOUT_MS = 1500;
+const HOLD_DURATION_MS = 1000;
+const TOUCH_HINT_DURATION_MS = 1500;
+const OPEN_CONFIRMATION_ACTION = 'open-confirmation';
 
 function NativeDeleteTooltip({
   anchor,
@@ -46,6 +49,7 @@ function NativeDeleteTooltip({
   scrollTracker: ScreenScrollTracker;
   scrollStart: number;
 }) {
+  const topInset = React.useContext(SafeAreaInsetsContext)?.top ?? 0;
   const [size, setSize] = React.useState({ width: 0, height: 0 });
   const [scrollTranslation] = React.useState(() => new Animated.Value(0));
   const isMeasured = size.width > 0 && size.height > 0;
@@ -56,6 +60,10 @@ function NativeDeleteTooltip({
     ),
     viewportWidth - size.width - TOOLTIP_VIEWPORT_MARGIN
   );
+  const above = anchor.top - size.height - TOOLTIP_ANCHOR_GAP;
+  const top = above >= topInset + TOOLTIP_VIEWPORT_MARGIN
+    ? above
+    : anchor.top + anchor.height + TOOLTIP_ANCHOR_GAP;
 
   React.useEffect(() => {
     const update = (offset: number) => scrollTranslation.setValue(scrollStart - offset);
@@ -74,7 +82,7 @@ function NativeDeleteTooltip({
       className="absolute rounded-sm border border-border bg-popover px-2.5 py-1.5"
       style={{
         left,
-        top: anchor.top - size.height - TOOLTIP_ANCHOR_GAP,
+        top,
         maxWidth: viewportWidth - TOOLTIP_VIEWPORT_MARGIN * 2,
         opacity: isMeasured ? 1 : 0,
         transform: [{ translateY: scrollTranslation }],
@@ -94,8 +102,7 @@ function NativeDeleteTooltip({
 
 /**
  * Whether the pointer is coarse (touch). `Platform.OS === 'web'` is also true
- * for the web app on a phone or tablet, where there is no Shift key to hold —
- * those users get the same press-again confirmation the native app uses.
+ * for the web app on a phone or tablet, where a Shift key may not be available.
  */
 function useCoarsePointer() {
   const [coarse, setCoarse] = React.useState(false);
@@ -135,8 +142,13 @@ function useShiftPressed() {
   return pressed;
 }
 
-type ConfirmationButtonProps = ButtonProps & {
+type ActionButtonProps = Omit<ButtonProps, 'onPress' | 'onLongPress' | 'delayLongPress'> & {
+  onPress?: () => void;
+};
+
+type ConfirmationButtonProps = ActionButtonProps & {
   confirmationAction: string;
+  onDesktopPress?: () => void;
 };
 
 type MeasuredTooltipAnchor = DeleteTooltipAnchor & {
@@ -145,6 +157,7 @@ type MeasuredTooltipAnchor = DeleteTooltipAnchor & {
 
 export function ConfirmationButton({
   confirmationAction,
+  onDesktopPress,
   className,
   iconClassName,
   icon,
@@ -166,30 +179,30 @@ export function ConfirmationButton({
   const shiftPressed = useShiftPressed();
   const coarsePointer = useCoarsePointer();
   const [hovered, setHovered] = React.useState(false);
-  const [confirming, setConfirming] = React.useState(false);
+  const [showTouchHint, setShowTouchHint] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [tooltipAnchor, setTooltipAnchor] = React.useState<MeasuredTooltipAnchor | null>(null);
   const [tooltipSession, setTooltipSession] = React.useState(0);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const confirmReadyAt = React.useRef(0);
+  const menuOpenRef = React.useRef(false);
   const buttonRef = React.useRef<HostInstance>(null);
   const tooltipId = React.useId().replace(/[^a-z0-9_-]/gi, '');
   const tooltipAnchorName = `--delete-tooltip-${tooltipId}`;
   const isDisabled = disabled || loading;
   const isWeb = Platform.OS === 'web';
-  // Hold-Shift only where a keyboard is a safe assumption; touch web falls back
-  // to press-again, or deleting would be impossible there.
   const shiftGate = isWeb && !coarsePointer;
+  if ((isDisabled || shiftGate) && menuOpen) setMenuOpen(false);
+  const showMenu = !isDisabled && !shiftGate && menuOpen;
+  const menuLabel = confirmationAction.charAt(0).toUpperCase() + confirmationAction.slice(1);
   const webConfirmationEnabled = shiftGate && shiftPressed;
   const textClass = buttonTextVariants({ variant });
   const showTooltip =
-    !isDisabled && ((shiftGate && hovered && !shiftPressed) || (!shiftGate && confirming));
+    !isDisabled && (shiftGate ? hovered && !shiftPressed : showTouchHint && !menuOpen);
   const showDangerIcon =
-    !isDisabled && ((shiftGate && hovered && shiftPressed) || (!shiftGate && confirming));
-  const destructiveConfirmationActive =
-    !isDisabled && (shiftGate ? webConfirmationEnabled && hovered : confirming);
+    !isDisabled && (shiftGate ? hovered && shiftPressed : menuOpen);
   const tooltipText = shiftGate
     ? `Hold Shift to ${confirmationAction}`
-    : `Press again to ${confirmationAction}`;
+    : `Hold to ${confirmationAction}`;
   const confirmationTextClass = cn(
     textClass,
     showDangerIcon && variant !== 'destructive' && 'text-destructive'
@@ -227,6 +240,10 @@ export function ConfirmationButton({
     },
     []
   );
+
+  React.useEffect(() => {
+    if (!showMenu) menuOpenRef.current = false;
+  }, [showMenu]);
 
   React.useEffect(() => {
     if (isWeb || !showTooltip || !tooltipAnchor) return;
@@ -269,12 +286,39 @@ export function ConfirmationButton({
     return;
   }, [isWeb, measureTooltipAnchor, screenScroll, showTooltip]);
 
-  const resetConfirming = () => {
+  const clearHint = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    confirmReadyAt.current = 0;
-    setConfirming(false);
-    setTooltipAnchor(null);
+    setShowTouchHint(false);
+  };
+
+  const showHint = () => {
+    if (isDisabled || menuOpenRef.current) return;
+    if (!isWeb) setTooltipSession((current) => current + 1);
+    measureTooltipAnchor();
+    setShowTouchHint(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(clearHint, TOUCH_HINT_DURATION_MS);
+  };
+
+  const openMenu = () => {
+    if (isDisabled || menuOpenRef.current) return;
+    clearHint();
+    if (isWeb) measureTooltipAnchor();
+    menuOpenRef.current = true;
+    setMenuOpen(true);
+  };
+
+  const closeMenu = () => {
+    menuOpenRef.current = false;
+    setMenuOpen(false);
+  };
+
+  const selectAction = () => {
+    // Native events may reach JS before the closed menu has re-rendered.
+    if (!menuOpenRef.current || isDisabled) return;
+    closeMenu();
+    onPress?.();
   };
 
   return (
@@ -284,49 +328,43 @@ export function ConfirmationButton({
       className={cn(
         'relative',
         isWeb && (!shiftGate || webConfirmationEnabled ? 'cursor-pointer' : 'cursor-default'),
+        isWeb && !shiftGate && 'select-none',
         className
       )}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityHint={shiftGate ? pressableProps.accessibilityHint : tooltipText}
+      accessibilityActions={
+        shiftGate || isDisabled ? pressableProps.accessibilityActions : [
+          ...(pressableProps.accessibilityActions ?? []),
+          { name: OPEN_CONFIRMATION_ACTION, label: `Confirm: ${confirmationAction}` },
+        ]
+      }
+      onAccessibilityAction={(event) => {
+        if (!shiftGate && event.nativeEvent.actionName === OPEN_CONFIRMATION_ACTION) {
+          openMenu();
+        } else {
+          pressableProps.onAccessibilityAction?.(event);
+        }
+      }}
       accessibilityState={{
         ...pressableProps.accessibilityState,
         disabled: isDisabled || (shiftGate && !webConfirmationEnabled),
       }}
-      onPress={
-        shiftGate
-          ? webConfirmationEnabled
-            ? onPress
-            : undefined
-          : (event) => {
-              if (confirming) {
-                if (Date.now() < confirmReadyAt.current) return;
-                resetConfirming();
-                onPress?.(event);
-                return;
-              }
-
-              if (!isWeb) setTooltipSession((current) => current + 1);
-              setTooltipAnchor(null);
-              measureTooltipAnchor();
-              confirmReadyAt.current = Date.now() + MOBILE_CONFIRM_DEBOUNCE_MS;
-              setConfirming(true);
-              if (timer.current) clearTimeout(timer.current);
-              timer.current = setTimeout(() => {
-                timer.current = null;
-                confirmReadyAt.current = 0;
-                setConfirming(false);
-                setTooltipAnchor(null);
-              }, MOBILE_CONFIRM_TIMEOUT_MS);
-            }
-      }
+      delayLongPress={HOLD_DURATION_MS}
+      onLongPress={shiftGate ? undefined : openMenu}
+      onPressIn={(event) => {
+        if (!shiftGate) clearHint();
+        pressableProps.onPressIn?.(event);
+      }}
+      onPress={shiftGate ? (webConfirmationEnabled ? onDesktopPress ?? onPress : undefined) : showHint}
       onHoverIn={(event) => {
         setHovered(true);
-        measureTooltipAnchor();
+        if (shiftGate) measureTooltipAnchor();
         onHoverIn?.(event);
       }}
       onHoverOut={(event) => {
         setHovered(false);
-        setTooltipAnchor(null);
         onHoverOut?.(event);
       }}
     >
@@ -346,7 +384,7 @@ export function ConfirmationButton({
           )}
           style={[
             { pointerEvents: 'none' },
-            variant === 'destructive' && !destructiveConfirmationActive
+            variant === 'destructive' && !showDangerIcon
               ? { backgroundColor: colorScheme === 'dark' ? '#7F1D1D' : '#A84F4F' }
               : undefined,
             shiftGate && !webConfirmationEnabled && (variant === 'outline' || variant === 'ghost')
@@ -368,11 +406,20 @@ export function ConfirmationButton({
           {label ? <Text className={confirmationTextClass}>{label}</Text> : children}
         </View>
       </TextClassContext.Provider>
+      {!shiftGate && (
+        <ConfirmationMenu
+          visible={showMenu}
+          anchor={tooltipAnchor}
+          label={menuLabel}
+          onConfirm={selectAction}
+          onClose={closeMenu}
+        />
+      )}
     </Pressable>
   );
 }
 
-export function DeleteButton(props: ButtonProps) {
+export function DeleteButton(props: ActionButtonProps) {
   return (
     <ConfirmationButton
       {...props}

@@ -633,9 +633,11 @@ function TaskTableRow({
         )}
       >
         <Pressable className="flex-row items-center gap-2 active:opacity-70" onPress={onOpen}>
-          <Text className="shrink text-sm font-semibold">{task.title}</Text>
+          <Text className="min-w-0 flex-1 text-sm font-semibold">{task.title}</Text>
           {task.notes?.trim() ? (
-            <Icon as={FileText} size={15} className="text-muted-foreground" accessibilityLabel="Has notes" />
+            <View className="h-[18px] w-[18px] shrink-0 items-center justify-center">
+              <Icon as={FileText} size={18} className="text-muted-foreground" accessibilityLabel="Has notes" />
+            </View>
           ) : null}
         </Pressable>
       </View>

@@ -68,14 +68,16 @@ export function NextMatchCard({ matches, standings = [] }: { matches: MatchWithA
   // 1s ticks: this card renders a live countdown.
   const now = useNow(1000);
   const upcoming = nextMatch(matches, OUR_TEAM_NUMBER, now);
-  const sides = upcoming ? matchSides(upcoming, OUR_TEAM_NUMBER) : null;
+  if (!upcoming || !upcoming.scheduled_time) return null;
+  const sides = matchSides(upcoming, OUR_TEAM_NUMBER);
+  if (!sides) return null;
   const ours = ourMatches(matches, OUR_TEAM_NUMBER);
   const last = [...ours].reverse().find((match) => matchResult(match, OUR_TEAM_NUMBER));
   const lastResult = last ? matchResult(last, OUR_TEAM_NUMBER) : null;
-  const startsIn = upcoming ? new Date(upcoming.scheduled_time!).getTime() - now : 0;
+  const startsIn = new Date(upcoming.scheduled_time).getTime() - now;
   const queue = queueStatus(matches, OUR_TEAM_NUMBER);
   // Only worth saying once the event has started playing matches.
-  const queueLine = !upcoming || !queue.lastPlayed || queue.matchesBeforeOurs == null
+  const queueLine = !queue.lastPlayed || queue.matchesBeforeOurs == null
     ? null
     : queue.matchesBeforeOurs === 0
       ? `${matchTitle(queue.lastPlayed)} just finished · we’re up next`
@@ -89,67 +91,57 @@ export function NextMatchCard({ matches, standings = [] }: { matches: MatchWithA
           <Text variant="title">Our next match</Text>
         </View>
 
-        {!upcoming || !sides ? (
-          <Text variant="muted">
-            {ours.length === 0
-              ? 'We have no matches in the synced schedule yet.'
-              : 'No more matches scheduled for us.'}
-          </Text>
+        {startsIn > 0 ? (
+          <View className="flex-row items-end gap-3">
+            {countdownParts(startsIn).map((p) => (
+              <View key={p.label} className="items-center rounded-md border border-border bg-background px-3 py-2">
+                <Text className="text-3xl font-extrabold tabular-nums text-primary">{p.value}</Text>
+                <Text variant="small" className="uppercase tracking-wider">
+                  {p.label}
+                </Text>
+              </View>
+            ))}
+          </View>
         ) : (
-          <>
-            {startsIn > 0 ? (
-              <View className="flex-row items-end gap-3">
-                {countdownParts(startsIn).map((p) => (
-                  <View key={p.label} className="items-center rounded-md border border-border bg-background px-3 py-2">
-                    <Text className="text-3xl font-extrabold tabular-nums text-primary">{p.value}</Text>
-                    <Text variant="small" className="uppercase tracking-wider">
-                      {p.label}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text className="text-2xl font-extrabold text-primary">On the field now</Text>
-            )}
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="font-bold">{matchTitle(upcoming)}</Text>
-              <Text variant="muted">
-                {formatDayLabel(upcoming.scheduled_time!)} · {formatTime(upcoming.scheduled_time!)}
-              </Text>
-            </View>
-            {queueLine ? <Text className="text-sm font-semibold">{queueLine}</Text> : null}
-            <View
-              className={cn(
-                'gap-2 rounded-md border px-3 py-2.5',
-                sides.alliance === 'red' ? 'border-destructive/40 bg-destructive/10' : 'border-alliance-blue/40 bg-alliance-blue/10'
-              )}
-            >
-              <Text className="text-sm font-semibold">
-                We’re on the {sides.alliance} alliance
-              </Text>
-              <View className="flex-row items-start gap-1.5">
-                <Text variant="small" className="w-14 pt-0.5">With</Text>
-                <View className="min-w-0 flex-1 gap-1.5">
-                  {sides.partners.length > 0 ? (
-                    sides.partners.map((team) => (
-                      <TeamLine key={team} team={team} alliance={sides.alliance} standings={standings} />
-                    ))
-                  ) : (
-                    <Text variant="small">No partner listed</Text>
-                  )}
-                </View>
-              </View>
-              <View className="flex-row items-start gap-1.5">
-                <Text variant="small" className="w-14 pt-0.5">Against</Text>
-                <View className="min-w-0 flex-1 gap-1.5">
-                  {sides.opponents.map((team) => (
-                    <TeamLine key={team} team={team} alliance={sides.alliance === 'red' ? 'blue' : 'red'} standings={standings} />
-                  ))}
-                </View>
-              </View>
-            </View>
-          </>
+          <Text className="text-2xl font-extrabold text-primary">On the field now</Text>
         )}
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text className="font-bold">{matchTitle(upcoming)}</Text>
+          <Text variant="muted">
+            {formatDayLabel(upcoming.scheduled_time)} · {formatTime(upcoming.scheduled_time)}
+          </Text>
+        </View>
+        {queueLine ? <Text className="text-sm font-semibold">{queueLine}</Text> : null}
+        <View
+          className={cn(
+            'gap-2 rounded-md border px-3 py-2.5',
+            sides.alliance === 'red' ? 'border-destructive/40 bg-destructive/10' : 'border-alliance-blue/40 bg-alliance-blue/10'
+          )}
+        >
+          <Text className="text-sm font-semibold">
+            We’re on the {sides.alliance} alliance
+          </Text>
+          <View className="flex-row items-start gap-1.5">
+            <Text variant="small" className="w-14 pt-0.5">With</Text>
+            <View className="min-w-0 flex-1 gap-1.5">
+              {sides.partners.length > 0 ? (
+                sides.partners.map((team) => (
+                  <TeamLine key={team} team={team} alliance={sides.alliance} standings={standings} />
+                ))
+              ) : (
+                <Text variant="small">No partner listed</Text>
+              )}
+            </View>
+          </View>
+          <View className="flex-row items-start gap-1.5">
+            <Text variant="small" className="w-14 pt-0.5">Against</Text>
+            <View className="min-w-0 flex-1 gap-1.5">
+              {sides.opponents.map((team) => (
+                <TeamLine key={team} team={team} alliance={sides.alliance === 'red' ? 'blue' : 'red'} standings={standings} />
+              ))}
+            </View>
+          </View>
+        </View>
 
         {last && lastResult ? (
           <Text variant="small">

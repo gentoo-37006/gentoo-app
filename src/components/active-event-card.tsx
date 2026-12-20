@@ -43,8 +43,10 @@ const EVENT_TYPES: Record<string, string> = {
 /** One fact in the row under the title: an icon and its text, side by side. */
 function Fact({ icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
-    <View className="max-w-full flex-row items-center gap-1.5">
-      <Icon as={icon} size={15} className="text-muted-foreground" />
+    <View className="max-w-full flex-row items-start gap-1.5">
+      <View className="h-5 shrink-0 justify-center">
+        <Icon as={icon} size={15} className="text-muted-foreground" />
+      </View>
       <View className="min-w-0 shrink gap-0.5">{children}</View>
     </View>
   );
