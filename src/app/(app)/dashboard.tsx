@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
@@ -17,6 +18,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Badge } from '@/components/ui/badge';
+import { EventTeams } from '@/components/competition/event-teams';
+import { TeamLabel } from '@/components/competition/team-identity';
 import { useAuth } from '@/lib/auth';
 import { useProjects, useMyTasks, useMyOpenTaskCount, type MyTask } from '@/lib/queries/tasks';
 import { useMyOpenCheckoutCount, useParts } from '@/lib/queries/inventory';
@@ -76,7 +79,7 @@ function AttentionRow({
   icon: LucideIcon;
   tint: string;
   title: string;
-  detail: string;
+  detail: React.ReactNode;
   href: string;
 }) {
   return (
@@ -348,13 +351,15 @@ export default function DashboardScreen() {
                 />
               ) : null}
               {openTalkies.length > 0 ? (
-                <AttentionRow
-                  icon={Radio}
-                  tint="text-warning"
-                  title={`${openTalkies.length} open talkie request${openTalkies.length === 1 ? '' : 's'}`}
-                  detail={`Team ${openTalkies[0].team_number} · ${openTalkies[0].reason}`}
-                  href="/talkie"
-                />
+                <EventTeams numbers={[openTalkies[0].team_number]}>
+                  <AttentionRow
+                    icon={Radio}
+                    tint="text-warning"
+                    title={`${openTalkies.length} open talkie request${openTalkies.length === 1 ? '' : 's'}`}
+                    detail={<>Team <TeamLabel number={openTalkies[0].team_number} /> · {openTalkies[0].reason}</>}
+                    href="/talkie"
+                  />
+                </EventTeams>
               ) : null}
             </>
           )}

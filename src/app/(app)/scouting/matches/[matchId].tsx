@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/avatar';
 import { MultiSelect } from '@/components/ui/select';
+import { EventTeams } from '@/components/competition/event-teams';
+import { TeamIdentity, TeamLabel } from '@/components/competition/team-identity';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { useProfiles } from '@/lib/queries/profiles';
@@ -24,10 +26,10 @@ import {
 } from '@/lib/queries/matches';
 import { matchTitle, matchTeamNumbers, type Match } from '@/lib/types';
 
-function TeamChip({ n, color }: { n: number | null; color: string }) {
+function TeamChip({ n }: { n: number | null }) {
   return (
-    <View className="rounded-lg border border-border bg-background px-3 py-1.5">
-      <Text className={cn('text-sm font-bold', color)}>{n ?? '—'}</Text>
+    <View className="rounded-lg border border-border bg-background px-2 py-1.5">
+      {n != null ? <TeamIdentity number={n} stacked /> : <Text variant="small">—</Text>}
     </View>
   );
 }
@@ -108,10 +110,8 @@ function Alliances({ match }: { match: Match }) {
         {/* Alliance columns */}
         <View className="flex-row gap-3">
           <View className="flex-1 gap-2">
-            <View className="flex-row gap-2">
-              <TeamChip n={match.red1} color="text-destructive" />
-              <TeamChip n={match.red2} color="text-destructive" />
-            </View>
+            <TeamChip n={match.red1} />
+            <TeamChip n={match.red2} />
             <ScoreColumn
               label="RED"
               auto={played ? match.red_auto : undefined}
@@ -122,10 +122,8 @@ function Alliances({ match }: { match: Match }) {
             />
           </View>
           <View className="flex-1 gap-2">
-            <View className="flex-row gap-2">
-              <TeamChip n={match.blue1} color="text-alliance-blue" />
-              <TeamChip n={match.blue2} color="text-alliance-blue" />
-            </View>
+            <TeamChip n={match.blue1} />
+            <TeamChip n={match.blue2} />
             <ScoreColumn
               label="BLUE"
               auto={played ? match.blue_auto : undefined}
@@ -225,7 +223,7 @@ function ReportForm({
                     )}
                   >
                     <Text className={cn('text-sm font-semibold', active ? 'text-primary-foreground' : 'text-foreground')}>
-                      {n}
+                      <TeamLabel number={n} />
                     </Text>
                   </Pressable>
                 );
@@ -326,83 +324,91 @@ export default function MatchDetailScreen() {
       .forEach((a) => removeAssignment.mutate(a.id));
   };
 
+  const teamNumbers = [
+    ...matchTeamNumbers(match),
+    ...assignments.flatMap((a) => a.team_number ?? []),
+    ...reports.map((r) => r.team_number),
+  ];
+
   return (
-    <Screen>
-      <ScreenHeader title={matchTitle(match)} backHref="/scouting/matches" />
+    <EventTeams numbers={teamNumbers}>
+      <Screen>
+        <ScreenHeader title={matchTitle(match)} backHref="/scouting/matches" />
 
-      <Alliances match={match} />
+        <Alliances match={match} />
 
-      <ReportForm match={match} assignmentId={myAssignment?.id} defaultTeam={myAssignment?.team_number ?? null} />
+        <ReportForm match={match} assignmentId={myAssignment?.id} defaultTeam={myAssignment?.team_number ?? null} />
 
-      <Card>
-        <CardContent className="gap-3 p-4">
-          <Text variant="title">Assignments</Text>
-          {assignments.length === 0 ? (
-            <Text variant="muted">No one is assigned to this match yet.</Text>
-          ) : (
-            assignments.map((a) => {
-              const canRemove = isAdmin || a.assigned_by === uid;
-              return (
-                <View key={a.id} className="flex-row items-center gap-2">
-                  <Avatar name={a.scouter?.full_name} uri={a.scouter?.avatar_url} size={28} />
-                  <Text className="flex-1 text-sm" numberOfLines={1}>
-                    {a.scouter?.full_name ?? 'Member'}
-                    {a.team_number ? ` · team ${a.team_number}` : ''}
-                  </Text>
-                  <Badge
-                    variant={a.status === 'submitted' ? 'success' : 'warning'}
-                    label={a.status === 'submitted' ? 'Submitted' : 'Assigned'}
-                  />
-                  {canRemove ? (
-                    <Pressable
-                      onPress={() => removeAssignment.mutate(a.id)}
-                      className="h-7 w-7 items-center justify-center rounded-sm active:bg-accent"
-                    >
-                      <Icon as={X} size={16} className="text-muted-foreground" />
-                    </Pressable>
-                  ) : null}
-                </View>
-              );
-            })
-          )}
-
-          {scouterOptions.length > 0 ? (
-            <View className="gap-2 border-t border-border pt-3">
-              <View className="flex-row items-center gap-1.5">
-                <Icon as={UserPlus} size={16} className="text-muted-foreground" />
-                <Text variant="small">Assign scouters</Text>
-              </View>
-              <MultiSelect
-                options={scouterOptions}
-                values={assignedIds}
-                onChange={setAssignees}
-                placeholder="No one assigned"
-              />
-              {assign.error ? (
-                <Text variant="small" className="text-destructive">{assign.error.message}</Text>
-              ) : null}
-            </View>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {reports.length > 0 ? (
         <Card>
           <CardContent className="gap-3 p-4">
-            <Text variant="title">Reports ({reports.length})</Text>
-            {reports.map((r) => (
-              <View key={r.id} className="gap-1 border-b border-border pb-2 last:border-0">
-                <View className="flex-row items-center gap-2">
-                  <Text className="font-semibold">Team {r.team_number}</Text>
-                  {r.rating ? <Badge variant="warning" label={`${r.rating}★`} /> : null}
-                  {r.played_defense ? <Badge variant="muted" label="Defense" /> : null}
+            <Text variant="title">Assignments</Text>
+            {assignments.length === 0 ? (
+              <Text variant="muted">No one is assigned to this match yet.</Text>
+            ) : (
+              assignments.map((a) => {
+                const canRemove = isAdmin || a.assigned_by === uid;
+                return (
+                  <View key={a.id} className="flex-row items-center gap-2">
+                    <Avatar name={a.scouter?.full_name} uri={a.scouter?.avatar_url} size={28} />
+                    <Text className="flex-1 text-sm" numberOfLines={1}>
+                      {a.scouter?.full_name ?? 'Member'}
+                      {a.team_number ? <> · team <TeamLabel number={a.team_number} /></> : null}
+                    </Text>
+                    <Badge
+                      variant={a.status === 'submitted' ? 'success' : 'warning'}
+                      label={a.status === 'submitted' ? 'Submitted' : 'Assigned'}
+                    />
+                    {canRemove ? (
+                      <Pressable
+                        onPress={() => removeAssignment.mutate(a.id)}
+                        className="h-7 w-7 items-center justify-center rounded-sm active:bg-accent"
+                      >
+                        <Icon as={X} size={16} className="text-muted-foreground" />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                );
+              })
+            )}
+
+            {scouterOptions.length > 0 ? (
+              <View className="gap-2 border-t border-border pt-3">
+                <View className="flex-row items-center gap-1.5">
+                  <Icon as={UserPlus} size={16} className="text-muted-foreground" />
+                  <Text variant="small">Assign scouters</Text>
                 </View>
-                {r.notes ? <Text variant="muted">{r.notes}</Text> : null}
+                <MultiSelect
+                  options={scouterOptions}
+                  values={assignedIds}
+                  onChange={setAssignees}
+                  placeholder="No one assigned"
+                />
+                {assign.error ? (
+                  <Text variant="small" className="text-destructive">{assign.error.message}</Text>
+                ) : null}
               </View>
-            ))}
+            ) : null}
           </CardContent>
         </Card>
-      ) : null}
-    </Screen>
+
+        {reports.length > 0 ? (
+          <Card>
+            <CardContent className="gap-3 p-4">
+              <Text variant="title">Reports ({reports.length})</Text>
+              {reports.map((r) => (
+                <View key={r.id} className="gap-1 border-b border-border pb-2 last:border-0">
+                  <View className="flex-row flex-wrap items-center gap-2">
+                    <TeamIdentity number={r.team_number} />
+                    {r.rating ? <Badge variant="warning" label={`${r.rating}★`} /> : null}
+                    {r.played_defense ? <Badge variant="muted" label="Defense" /> : null}
+                  </View>
+                  {r.notes ? <Text variant="muted">{r.notes}</Text> : null}
+                </View>
+              ))}
+            </CardContent>
+          </Card>
+        ) : null}
+      </Screen>
+    </EventTeams>
   );
 }

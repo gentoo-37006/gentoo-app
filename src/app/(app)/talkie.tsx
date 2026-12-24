@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { DeleteButton } from '@/components/ui/delete-button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar } from '@/components/ui/avatar';
+import { EventTeams } from '@/components/competition/event-teams';
+import { TeamIdentity } from '@/components/competition/team-identity';
 import { timeAgo } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 import {
@@ -87,7 +89,9 @@ function TalkieCard({ request }: { request: TalkieWithPeople }) {
         <View className="flex-row items-start gap-3">
           <View className="flex-1">
             <View className="flex-row items-center gap-2">
-              <Text className="flex-1 font-semibold">Team {request.team_number}</Text>
+              <View className="min-w-0 flex-1">
+                <TeamIdentity number={request.team_number} />
+              </View>
               {statusBadge}
               {canDelete ? (
                 <DeleteButton
@@ -190,7 +194,7 @@ export default function TalkieScreen() {
           description="When something happens in a match, raise a talkie and an available pit member will be pinged to go investigate."
         />
       ) : (
-        <>
+        <EventTeams numbers={requests.map((r) => r.team_number)}>
           {active.length > 0 ? (
             <View className="gap-3">
               {active.map((r) => (
@@ -206,7 +210,7 @@ export default function TalkieScreen() {
               ))}
             </View>
           ) : null}
-        </>
+        </EventTeams>
       )}
     </Screen>
   );

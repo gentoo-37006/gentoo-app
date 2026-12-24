@@ -74,6 +74,13 @@ export function TeamIdentity({ number, alliance, stacked = false }: {
   );
 }
 
+/** A team's number and name as plain text, for use inside a sentence or button. */
+export function TeamLabel({ number }: { number: number }) {
+  const name = React.useContext(Teams).get(number)?.team_name?.trim()
+    || (number === OUR_TEAM_NUMBER ? OUR_TEAM_NAME : null);
+  return <>{name ? `${number} ${name}` : String(number)}</>;
+}
+
 export function MatchTeams({ partners, opponents }: { partners: number[]; opponents: number[] }) {
   return (
     <View className="gap-1">

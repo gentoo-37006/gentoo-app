@@ -1,7 +1,8 @@
 import { expect, it, jest } from '@jest/globals';
 import { render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CompetitionTeams, MatchTeams } from './team-identity';
+import { Text } from '@/components/ui/text';
+import { CompetitionTeams, MatchTeams, TeamLabel } from './team-identity';
 import { LeaderboardCard } from './leaderboard-card';
 import type { Standing } from '@/lib/live-event';
 
@@ -30,6 +31,22 @@ it('shows the default team icon beside names, numbers, and compact stats', async
   expect(screen.getByText('100.0')).toBeTruthy();
   expect(screen.getByText('NP OPR')).toBeTruthy();
   expect(screen.getByText('42.75')).toBeTruthy();
+  await screen.unmount();
+  client.clear();
+});
+
+it('names a team inside a sentence, and falls back to the bare number', async () => {
+  const client = new QueryClient();
+  const screen = await render(
+    <QueryClientProvider client={client}>
+      <CompetitionTeams roster={[{ team_number: 123, team_name: 'Team Example', team_avatar: null }]} numbers={[]}>
+        <Text>Watch <TeamLabel number={123} /></Text>
+        <Text>Watch <TeamLabel number={456} /></Text>
+      </CompetitionTeams>
+    </QueryClientProvider>
+  );
+  expect(screen.getByText('Watch 123 Team Example')).toBeTruthy();
+  expect(screen.getByText('Watch 456')).toBeTruthy();
   await screen.unmount();
   client.clear();
 });

@@ -7,30 +7,36 @@ import { Text } from '@/components/ui/text';
 import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { EventTeams } from '@/components/competition/event-teams';
+import { TeamIdentity, TeamLabel } from '@/components/competition/team-identity';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import { useMatches, useAutoAssign, type MatchWithAssignments } from '@/lib/queries/matches';
-import { matchTitle, type Match } from '@/lib/types';
+import { matchTeamNumbers, matchTitle, type Match } from '@/lib/types';
+
+function AllianceTeams({ alliance, teams }: { alliance: 'red' | 'blue'; teams: (number | null)[] }) {
+  const listed = teams.filter((n): n is number => n != null);
+  return (
+    <View className="min-w-0 grow basis-48 gap-1">
+      {listed.length === 0 ? <Text variant="small">—</Text> : null}
+      {listed.map((n) => (
+        <TeamIdentity key={n} number={n} alliance={alliance} />
+      ))}
+    </View>
+  );
+}
 
 function AllianceLine({ match }: { match: MatchWithAssignments | Match }) {
-  const fmt = (a: number | null, b: number | null) =>
-    [a, b].filter((n) => n != null).join(' & ') || '—';
-    
   const played = match.has_been_played;
   const redWon = played && (match.red_score ?? 0) > (match.blue_score ?? 0);
   const blueWon = played && (match.blue_score ?? 0) > (match.red_score ?? 0);
   const tie = played && (match.blue_score ?? 0) === (match.red_score ?? 0);
 
   return (
-    <View className="flex-col gap-1">
-      <View className="flex-row gap-4 items-center">
-        <Text className={cn("text-sm font-semibold text-destructive", redWon && "font-black underline")}>
-          {fmt(match.red1, match.red2)}
-        </Text>
-        <Text variant="small">vs</Text>
-        <Text className={cn("text-sm font-semibold text-alliance-blue", blueWon && "font-black underline")}>
-          {fmt(match.blue1, match.blue2)}
-        </Text>
+    <View className="gap-2">
+      <View className="flex-row flex-wrap gap-x-4 gap-y-2">
+        <AllianceTeams alliance="red" teams={[match.red1, match.red2]} />
+        <AllianceTeams alliance="blue" teams={[match.blue1, match.blue2]} />
       </View>
       {played && (
         <View className="flex-row gap-2 items-center">
@@ -65,7 +71,7 @@ function MatchCard({ match, uid }: { match: MatchWithAssignments; uid?: string }
               <AllianceLine match={match} />
               {mine ? (
                 <Text variant="small" className="text-primary">
-                  {mine.team_number ? `You: watch team ${mine.team_number}` : 'Assigned to you'}
+                  {mine.team_number ? <>You: watch team <TeamLabel number={mine.team_number} /></> : 'Assigned to you'}
                 </Text>
               ) : null}
             </View>
@@ -130,11 +136,18 @@ export default function MatchesScreen() {
           ) : null}
         </EmptyState>
       ) : (
-        <View className="gap-3">
-          {(matches ?? []).map((m) => (
-            <MatchCard key={m.id} match={m} uid={uid} />
-          ))}
-        </View>
+        <EventTeams
+          numbers={(matches ?? []).flatMap((m) => [
+            ...matchTeamNumbers(m),
+            ...m.assignments.flatMap((a) => a.team_number ?? []),
+          ])}
+        >
+          <View className="gap-3">
+            {(matches ?? []).map((m) => (
+              <MatchCard key={m.id} match={m} uid={uid} />
+            ))}
+          </View>
+        </EventTeams>
       )}
     </Screen>
   );
