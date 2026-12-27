@@ -85,7 +85,8 @@ export const SECONDARY_NAV: NavItem[] = [
     webOnly: true,
   },
   { name: 'admin', label: 'Admin', href: '/admin', icon: ShieldCheck, adminOnly: true },
-  { name: 'settings', label: 'Settings', href: '/settings', icon: Settings },
+  // On the website the profile picture already opens settings.
+  { name: 'settings', label: 'Settings', href: '/settings', icon: Settings, mobileOnly: true },
 ];
 
 export const ALL_NAV = [...GENERAL_NAV, ...COMPETITION_NAV, ...SECONDARY_NAV];

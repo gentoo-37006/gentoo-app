@@ -165,7 +165,8 @@ function Sidebar({
   const secondary = SECONDARY_NAV.filter(
     (i) =>
       (!i.adminOnly || isAdmin) &&
-      (!i.webOnly || Platform.OS === 'web')
+      (!i.webOnly || Platform.OS === 'web') &&
+      (!i.mobileOnly || Platform.OS !== 'web')
   );
   return (
     <View className="h-full w-64 border-r border-border bg-card">
@@ -294,7 +295,8 @@ function TopNav({
   const icons = SECONDARY_NAV.filter(
     (i) =>
       (!i.adminOnly || isAdmin) &&
-      (!i.webOnly || Platform.OS === 'web')
+      (!i.webOnly || Platform.OS === 'web') &&
+      (!i.mobileOnly || Platform.OS !== 'web')
   );
   const scoutingActive = SCOUTING_MENU.some((i) => isActiveRoute(i.href, pathname));
   const { width } = useBreakpoint();
@@ -450,7 +452,7 @@ function MobileHeader({
           </Pressable>
         </Link>
         <Link href={'/settings' as any} asChild>
-          <Pressable className="ml-1">
+          <Pressable className="ml-1" accessibilityLabel="Profile settings">
             <Avatar name={name} uri={avatarUrl} size={32} />
           </Pressable>
         </Link>
