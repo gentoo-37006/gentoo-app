@@ -190,3 +190,7 @@ depends on revocation succeeding. Setup is in `supabase/README.md` §3c.
 
 The `kowalski/` directory is a Python Discord bot sharing the same Supabase project. It is
 currently untracked by git.
+
+The AI agents board (`/agents`) is website-only. `src/components/agents/agent-board.web.tsx` is
+the page and `agent-board.tsx` is the redirect phones get, so keep board code in `.web` files.
+Its tables have RLS on with no policies: everything goes through the `agent-hub` Edge Function.

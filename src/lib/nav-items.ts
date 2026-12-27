@@ -13,6 +13,7 @@ import {
   Handshake,
   Trophy,
   Bell,
+  Bot,
   Download,
   ShieldCheck,
   Settings,
@@ -75,6 +76,7 @@ export const SCOUTING_MENU: NavItem[] = [
 /** Secondary destinations — sidebar footer, below the sections. */
 export const SECONDARY_NAV: NavItem[] = [
   { name: 'notifications', label: 'Notifications', href: '/notifications', icon: Bell },
+  { name: 'agents', label: 'AI agents', href: '/agents', icon: Bot, webOnly: true },
   {
     name: 'downloads',
     label: 'Downloads',

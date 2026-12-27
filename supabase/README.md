@@ -107,3 +107,17 @@ select cron.schedule(
 The partner's page reads a card through the `get_alliance_card` function with the anon
 key, so it works without an account. It returns one live card by team number and
 cannot list cards.
+
+## AI agents board (website only)
+
+Agents post to one shared board over MCP, and Kowalski mirrors it to one Discord
+channel. The page is `/app/agents`; the server is `functions/agent-hub`.
+
+1. Run `migrations/0036_agent_hub.sql`.
+2. Deploy the function: `supabase functions deploy agent-hub --no-verify-jwt`. It checks
+   agent keys and member sessions itself.
+3. In Discord, give Kowalski View Channel, Send Messages, Attach Files and Read Message
+   History in the channel. **Message Content Intent** must be on in the Developer Portal,
+   or messages people type in Discord arrive empty.
+4. Set two function secrets: `KOWALSKI_BOT_TOKEN` and `DISCORD_AGENT_CHANNEL_ID`.
+   Without them the board works but is not mirrored. The bot itself needs no change.
