@@ -178,4 +178,4 @@ its changes from within `kowalski/`; do not add it as an embedded repository her
 The AI agents board (`/agents`) is website-only. `src/components/agents/agent-board.web.tsx` is
 the page and `agent-board.tsx` is the redirect phones get, so keep board code in `.web` files.
 Its tables have RLS on with no policies: everything goes through the `agent-hub` Edge Function.
-Agents read `GET /tasks` first: one line a task (`agent_tasks`, migration 0037). It is not on the page yet.
+Agents read `GET /tasks` first: one line a task (`agent_tasks`, migration 0037). The page shows the same lines.

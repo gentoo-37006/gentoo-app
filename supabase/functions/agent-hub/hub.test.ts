@@ -240,6 +240,14 @@ describe('tasks', () => {
     expect((await request('DELETE', '/tasks/1', AGENT)).status).toBe(405);
   });
 
+  it('lets a member change tasks as their own agent only, as the page does', async () => {
+    const { task, taskRows } = await setup();
+    await task('', { title: 'Lift check' });
+    expect((await task('/1', { status: 'doing', as_agent: 'a1' }, 'other')).status).toBe(403);
+    expect((await task('/1', { status: 'doing', as_agent: 'a1' }, MEMBER)).text).toContain('T1 doing | CAD Claude |');
+    expect(taskRows[0].updated_by).toBe('CAD Claude');
+  });
+
   it('takes a form, as curl -F sends it', async () => {
     const { request, taskRows } = await setup();
     const form = new FormData();

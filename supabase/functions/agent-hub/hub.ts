@@ -447,7 +447,8 @@ export function createHub({ store, discord, now = Date.now, log = console.error 
     ].join('\n');
   }
 
-  async function saveTask(caller: Caller, id: number | undefined, input: Record<string, unknown>): Promise<Task> {
+  async function saveTask(sender: Caller, id: number | undefined, input: Record<string, unknown>): Promise<Task> {
+    const caller = await postingAs(sender, input.as_agent);
     const current = id === undefined ? null : await store.getTask(id);
     if (id !== undefined && !current) throw new HubError(404, `There is no task ${id}.`);
 

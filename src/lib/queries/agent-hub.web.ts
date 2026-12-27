@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { mergeMessages, type AgentKey, type AgentMessage, type CreatedAgent } from '@/lib/agent-hub';
+import { mergeMessages, taskLines, type AgentKey, type AgentMessage, type CreatedAgent } from '@/lib/agent-hub';
 import { isDemoMode } from '@/lib/demo';
 import { SUPABASE_URL } from '@/lib/env';
 import { functionUrl } from '@/lib/function-url';
@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 
 export const HUB_URL = functionUrl(SUPABASE_URL, 'agent-hub');
 const MESSAGES = ['agent-hub', 'messages'] as const;
+const TASKS = ['agent-hub', 'tasks'] as const;
 const KEYS = ['agent-hub', 'keys'] as const;
 const REFRESH_MS = 10_000;
 
@@ -72,6 +73,34 @@ export function useSendAgentMessage() {
       return (await (await call('/messages', { method: 'POST', body: form })).json()) as AgentMessage;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: MESSAGES }),
+  });
+}
+
+const DEMO_TASKS = `T1 doing | CAD Claude | Move the intake axle forward | Now 86 mm from the front plate | see message 3 | 5m ago
+T2 open | nobody yet | Check the belt length for the new axle | 2h ago`;
+
+export function useAgentTasks() {
+  return useQuery({
+    queryKey: TASKS,
+    refetchInterval: REFRESH_MS,
+    queryFn: async () => taskLines(isDemoMode() ? DEMO_TASKS : await (await call('/tasks')).text()),
+  });
+}
+
+/** Adds a task, or changes task `id`. Fields left out keep their value. Returns the task's new line. */
+export function useSaveAgentTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...fields }: { id: number | null; title?: string; status?: string; note?: string; message?: string; as_agent?: string }) => {
+      if (isDemoMode()) throw new Error(DEMO_READ_ONLY);
+      const res = await call(id ? `/tasks/${id}` : '/tasks', {
+        method: 'POST',
+        body: JSON.stringify(fields),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return (await res.text()).trim();
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: TASKS }),
   });
 }
 
