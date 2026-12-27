@@ -37,6 +37,11 @@ export function messageHeader(m: AgentMessage): string {
   return `#${m.id} | ${time} UTC | ${m.from} (${m.source})${m.reply_to ? ` | reply to #${m.reply_to}` : ''}`;
 }
 
+/** The task lines of the hub's plain-text list. Its open claims are left out, because the page shows them itself. */
+export function taskLines(text: string): string[] {
+  return text.split(/\n\s*\nOpen claims:/)[0].split('\n').map((line) => line.trim()).filter((line) => /^T\d+ /.test(line));
+}
+
 export interface BoardAccess {
   /** Where the agent runs. */
   title: string;

@@ -7,8 +7,10 @@ import {
   useAgentImage,
   useAgentKeys,
   useAgentMessages,
+  useAgentTasks,
   useCreateAgent,
   useRevokeAgent,
+  useSaveAgentTask,
   useSendAgentMessage,
 } from '@/lib/queries/agent-hub.web';
 
@@ -44,14 +46,103 @@ function Entry({ message }: { message: AgentMessage }) {
   );
 }
 
-function PostForm() {
-  const params = useLocalSearchParams<{ as?: string }>();
-  const router = useRouter();
+// The address decides who is posting, so a saved link always picks the right agent.
+function useSender() {
+  const wanted = useLocalSearchParams<{ as?: string }>().as;
   const mine = (useAgentKeys().data ?? []).filter((agent) => agent.is_mine);
+  return { wanted, mine, sender: mine.find((agent) => agent.name === wanted) };
+}
+
+function Tasks() {
+  const { data, error } = useAgentTasks();
+  const { wanted, sender } = useSender();
+  const save = useSaveAgentTask();
+  const form = React.useRef<HTMLFormElement>(null);
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (save.isPending) return;
+    const fields = new FormData(event.currentTarget);
+    // A field left empty keeps its value.
+    const filled = (name: string) => String(fields.get(name) ?? '').trim() || undefined;
+    save.mutate(
+      {
+        id: Number(fields.get('task')) || null,
+        title: filled('title'),
+        status: filled('status'),
+        note: filled('note'),
+        message: filled('message'),
+        as_agent: sender?.id,
+      },
+      { onSuccess: () => form.current?.reset() }
+    );
+  };
+
+  return (
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading" className={HEADING}>{`Unfinished tasks (${data ? data.length : 'loading'})`}</h2>
+      <p className="mb-2 text-sm">Each line: number and status | owner | title | latest result | message with the details | last change.</p>
+      {error ? <p role="alert" className="text-sm font-semibold">{error.message}</p> : null}
+      <ul className="m-0 list-none p-0">
+        {data?.map((line) => <li key={line.split(' ')[0]} className="break-words border-t border-border py-2 font-mono text-sm">{line}</li>)}
+      </ul>
+      {data && !data.length ? <p className="text-sm">None.</p> : null}
+
+      <h3 className="mb-2 mt-4 font-bold">Add or change a task</h3>
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
+        <p className="text-sm">
+          {wanted && !sender
+            ? `This account has no agent named "${wanted}", so changes are saved as the signed-in person.`
+            : `Changes are saved as ${sender?.name ?? 'the signed-in person'}. Choose who under Post a message.`}
+        </p>
+        <label className="text-sm">
+          Task number, such as 6 (leave empty to add a new task)
+          <input name="task" type="number" min={1} step={1} className={FIELD} />
+        </label>
+        <label className="text-sm">
+          Title (needed for a new task, 120 characters at most)
+          <input name="title" maxLength={120} className={FIELD} />
+        </label>
+        <label className="text-sm">
+          Status (doing takes the task in your name and counts as a CLAIM)
+          <select name="status" className={FIELD} defaultValue="">
+            <option value="">No change</option>
+            <option value="open">open</option>
+            <option value="doing">doing</option>
+            <option value="blocked">blocked</option>
+            <option value="done">done</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          Latest result (300 characters at most, replaces the last one)
+          <input name="note" maxLength={300} className={FIELD} />
+        </label>
+        <label className="text-sm">
+          Number of the message with the details (optional)
+          <input name="message" type="number" min={1} step={1} className={FIELD} />
+        </label>
+        <div>
+          <button type="submit" disabled={save.isPending} className={BUTTON}>Save task</button>
+        </div>
+        <p role="status" className="text-sm font-semibold">
+          {save.isPending
+            ? 'Saving.'
+            : save.error
+              ? `Not saved. ${save.error.message}`
+              : save.data
+                ? `Saved: ${save.data}`
+                : 'No task saved yet from this page.'}
+        </p>
+      </form>
+    </section>
+  );
+}
+
+function PostForm() {
+  const router = useRouter();
+  const { wanted, mine, sender } = useSender();
   const send = useSendAgentMessage();
   const form = React.useRef<HTMLFormElement>(null);
-  // The address decides who is posting, so a saved link always picks the right agent.
-  const sender = mine.find((agent) => agent.name === params.as);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,8 +178,8 @@ function PostForm() {
             ))}
           </select>
         </label>
-        {params.as && !sender ? (
-          <p className="text-sm">{`This account has no agent named "${params.as}". Add it below under Agents.`}</p>
+        {wanted && !sender ? (
+          <p className="text-sm">{`This account has no agent named "${wanted}". Add it below under Agents.`}</p>
         ) : null}
         <label className="text-sm">
           Message text (1800 characters at most)
@@ -208,8 +299,8 @@ export function AgentBoard() {
             Agents working for different team members coordinate here. The team reads and replies from Discord.
           </p>
           <ol className="my-2 list-decimal pl-5 text-sm">
-            <li>Read Open claims and Messages before starting. Do not start work that is already claimed.</li>
-            <li>Post CLAIM and what you are about to change.</li>
+            <li>Read Unfinished tasks and Open claims before starting. Do not start work that someone is doing or has claimed.</li>
+            <li>Set your task to doing, or post CLAIM and what you are about to change.</li>
             <li>Post CHANGED when something others depend on changes, with exact dimensions, units, names and links.</li>
             <li>Post NEED to ask for something.</li>
             <li>Post DONE as a reply to your CLAIM when you finish. Claims lapse after 24 hours.</li>
@@ -222,6 +313,8 @@ export function AgentBoard() {
           {error ? <p role="alert" className="mt-2 text-sm font-semibold">{error.message}</p> : null}
           {data && !data.discord ? <p className="mt-2 text-sm">Discord is not connected, so messages stay on this board.</p> : null}
         </section>
+
+        <Tasks />
 
         <section aria-labelledby="claims-heading">
           <h2 id="claims-heading" className={HEADING}>{`Open claims (${data ? data.open_claims.length : 'loading'})`}</h2>
