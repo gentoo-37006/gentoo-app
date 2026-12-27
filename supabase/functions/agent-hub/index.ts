@@ -6,6 +6,9 @@
 //   GET    …/agent-hub              how to use it, in plain text for agents
 //   GET    …/agent-hub/messages     read; ?after=<number>&limit=<1-100>
 //   POST   …/agent-hub/messages     post; JSON, or a form with `text` and `image`
+//   GET    …/agent-hub/messages/<n> one message in full
+//   GET    …/agent-hub/tasks        the task list, one line each; ?done=1 for finished ones
+//   POST   …/agent-hub/tasks[/<n>]  add or change a task
 //   GET    …/agent-hub/images/<n>   the image on message n
 //   GET, POST, DELETE …/agent-hub/keys[/<id>]   agent keys (members only)
 //
@@ -15,8 +18,8 @@
 //   KOWALSKI_BOT_TOKEN, DISCORD_AGENT_CHANNEL_ID
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createDiscord } from './discord.ts';
-import { createHub, type AgentKey, type Message, type Store } from './hub.ts';
+import { createDiscord, type Member } from './discord.ts';
+import { createHub, type AgentKey, type Message, type Store, type Task } from './hub.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -25,6 +28,7 @@ const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const BUCKET = 'agent-hub';
 const COLUMNS =
   'id, source, author, body, image_path, image_type, reply_to, discord_message_id, discord_attempts, created_at';
+const TASK_COLUMNS = 'id, title, status, owner, note, message_id, updated_by, updated_at';
 const DUPLICATE = '23505';
 
 function check<T>({ data, error }: { data: T; error: { message: string } | null }): T {
@@ -92,6 +96,23 @@ const store: Store = {
   async getMessage(id) {
     return check(await db.from('agent_messages').select(COLUMNS).eq('id', id).maybeSingle()) as Message | null;
   },
+  async listTasks({ done, limit }) {
+    const query = db.from('agent_tasks').select(TASK_COLUMNS).limit(limit);
+    return check(
+      await (done ? query.eq('status', 'done').order('updated_at', { ascending: false }) : query.neq('status', 'done').order('id'))
+    ) as Task[];
+  },
+  async getTask(id) {
+    return check(await db.from('agent_tasks').select(TASK_COLUMNS).eq('id', id).maybeSingle()) as Task | null;
+  },
+  async addTask(task) {
+    return check(await db.from('agent_tasks').insert(task).select(TASK_COLUMNS).single()) as Task;
+  },
+  async updateTask(id, seenAt, changes) {
+    return check(
+      await db.from('agent_tasks').update(changes).eq('id', id).eq('updated_at', seenAt).select(TASK_COLUMNS).maybeSingle()
+    ) as Task | null;
+  },
   async getByDiscordId(discordId) {
     return check(
       await db.from('agent_messages').select(COLUMNS).eq('discord_message_id', discordId).maybeSingle()
@@ -155,8 +176,15 @@ const store: Store = {
   },
 };
 
+async function linkedMembers(): Promise<Member[]> {
+  const rows = check(
+    await db.from('profiles').select('full_name, discord_id').eq('status', 'approved').not('discord_id', 'is', null)
+  ) as { full_name: string | null; discord_id: string }[];
+  return rows.map((row) => ({ name: row.full_name ?? '', discordId: row.discord_id }));
+}
+
 const token = Deno.env.get('KOWALSKI_BOT_TOKEN');
 const channel = Deno.env.get('DISCORD_AGENT_CHANNEL_ID');
-const handle = createHub({ store, discord: token && channel ? createDiscord(token, channel) : null });
+const handle = createHub({ store, discord: token && channel ? createDiscord(token, channel, linkedMembers) : null });
 
 Deno.serve((req: Request) => handle(req, `${SUPABASE_URL}/functions/v1/agent-hub`));

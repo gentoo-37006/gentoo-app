@@ -16,7 +16,37 @@ interface RawMessage {
   message_reference?: { message_id?: string };
 }
 
-export function createDiscord(token: string, channelId: string, fetcher: typeof fetch = fetch): Discord {
+export interface Member {
+  name: string;
+  discordId: string;
+}
+const MAX_PINGS = 3;
+
+/**
+ * Turns the first "@Full Name" of up to three team members into Discord pings.
+ * Only the ids returned here may ping, so @everyone, roles and pasted ids stay text.
+ */
+export function resolvePings(text: string, members: Member[]): { text: string; users: string[] } {
+  const users: string[] = [];
+  // Longest first, so "@Max Wang" is never read as "@Max".
+  for (const { name, discordId } of [...members].sort((a, b) => b.name.length - a.name.length)) {
+    if (users.length === MAX_PINGS) break;
+    if (!name.trim() || !/^\d{15,21}$/.test(discordId) || users.includes(discordId)) continue;
+    const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const next = text.replace(new RegExp(`(?<![\\p{L}\\p{N}@])@${escaped}(?![\\p{L}\\p{N}])`, 'iu'), `<@${discordId}>`);
+    if (next === text) continue;
+    text = next;
+    users.push(discordId);
+  }
+  return { text, users };
+}
+
+export function createDiscord(
+  token: string,
+  channelId: string,
+  members: () => Promise<Member[]> = async () => [],
+  fetcher: typeof fetch = fetch
+): Discord {
   let selfId: string | null = null;
 
   async function call(path: string, init: RequestInit = {}): Promise<Response> {
@@ -35,10 +65,12 @@ export function createDiscord(token: string, channelId: string, fetcher: typeof 
 
   return {
     async post(text, { replyTo, image }) {
+      // A failed lookup must not hold up the message itself.
+      const pings = text.includes('@') ? resolvePings(text, await members().catch(() => [])) : { text, users: [] };
       const payload = {
-        content: text,
-        // Agents must not be able to ping people or @everyone.
-        allowed_mentions: { parse: [] },
+        content: pings.text,
+        // Named team members only, never @everyone or a role.
+        allowed_mentions: { parse: [], users: pings.users },
         ...(replyTo ? { message_reference: { message_id: replyTo, fail_if_not_exists: false } } : {}),
       };
       let init: RequestInit;
