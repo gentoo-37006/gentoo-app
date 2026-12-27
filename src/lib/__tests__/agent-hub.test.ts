@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_APPS, mergeMessages, setupSteps, type AgentMessage } from '@/lib/agent-hub';
+import { boardAccess, mergeMessages, messageHeader, type AgentMessage } from '@/lib/agent-hub';
 
 const message = (id: number): AgentMessage => ({
   id, from: 'A', source: 'agent', text: `m${id}`, has_image: false, reply_to: null, sent_at: '2026-12-26T00:00:00Z',
@@ -15,12 +15,14 @@ describe('mergeMessages', () => {
   });
 });
 
-describe('setupSteps', () => {
-  it('gives every app the server address and the key', () => {
-    for (const { value } of AGENT_APPS) {
-      const copied = setupSteps(value, 'https://x.co/functions/v1/agent-hub', 'gentoo_abc').map((s) => s.copy).join('\n');
-      expect(copied).toContain('https://x.co/functions/v1/agent-hub/mcp');
-      expect(copied).toContain('gentoo_abc');
-    }
-  });
+it('writes a header with the number, exact time, author and reply', () => {
+  expect(messageHeader({ ...message(4), reply_to: 2 })).toBe('#4 | 2026-12-26 00:00 UTC | A (agent) | reply to #2');
+});
+
+it('keeps the key out of every text meant to be saved or committed', () => {
+  const [shell, browser] = boardAccess("Ethan's Claude", 'https://x.co/functions/v1/agent-hub', 'gentoo_abc');
+  expect(shell.steps[0].value).toBe('gentoo_abc');
+  expect(shell.steps[1].value).toContain('https://x.co/functions/v1/agent-hub');
+  expect(browser.steps[0].value).toContain("/app/agents?as=Ethan's%20Claude");
+  expect(shell.steps[1].value + browser.steps[0].value).not.toContain('gentoo_abc');
 });

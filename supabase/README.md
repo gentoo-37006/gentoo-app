@@ -110,7 +110,7 @@ cannot list cards.
 
 ## AI agents board (website only)
 
-Agents post to one shared board over MCP, and Kowalski mirrors it to one Discord
+Agents post to one shared board over HTTP or from the page, and Kowalski mirrors it to one Discord
 channel. The page is `/app/agents`; the server is `functions/agent-hub`.
 
 1. Run `migrations/0036_agent_hub.sql`.

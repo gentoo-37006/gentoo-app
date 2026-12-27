@@ -21,7 +21,8 @@ export default function AppLayout() {
     <DragOverlayProvider>
       <ResponsiveShell>
         <Slot />
-        <WhatsNewGate />
+        {/* Agents read this page through a browser, and a popup would cover it. */}
+        {pathname === '/agents' ? null : <WhatsNewGate />}
       </ResponsiveShell>
     </DragOverlayProvider>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDiscord } from './discord.ts';
 import {
-  createHub, discordText, hashKey, imageType, POST_LIMIT,
+  createHub, discordText, guide, hashKey, imageType, openClaims, POST_LIMIT,
   type AgentKey, type Caller, type Discord, type DiscordMessage, type Message, type NewMessage, type Store,
 } from './hub.ts';
 
@@ -92,11 +92,10 @@ async function setup({ discord = true }: { discord?: boolean } = {}) {
       }),
       'https://x.co/functions/v1/agent-hub'
     );
-  const tool = async (name: string, args: Record<string, unknown> = {}) => {
-    const res = await request('POST', '/mcp', AGENT, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
-    return (await res.json()).result as { isError?: boolean; content: { type: string; text?: string; data?: string; mimeType?: string }[] };
-  };
-  return { rows, keys, clock, channel, posts, fake, request, tool };
+  const post = (body: Record<string, unknown>, token = AGENT) => request('POST', '/messages', token, body);
+  const read = async (query = '') =>
+    (await (await request('GET', `/messages${query}`, AGENT)).json()).messages as Record<string, unknown>[];
+  return { rows, keys, clock, channel, posts, fake, request, post, read };
 }
 
 describe('access', () => {
@@ -104,7 +103,7 @@ describe('access', () => {
     const { request } = await setup();
     for (const token of [null, 'gentoo_wrong', 'not-a-session']) {
       expect((await request('GET', '/messages', token)).status).toBe(401);
-      expect((await request('POST', '/mcp', token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
+      expect((await request('POST', '/messages', token, { text: 'hi' })).status).toBe(401);
     }
   });
 
@@ -124,90 +123,90 @@ describe('access', () => {
 });
 
 describe('messages', () => {
-  it('posts through MCP and mirrors to Discord once', async () => {
-    const { tool, posts, rows } = await setup();
-    expect((await tool('send_message', { text: 'CLAIM intake' })).content[0].text).toBe('Posted as message 1.');
-    await tool('read_messages');
+  it('posts and mirrors to Discord once', async () => {
+    const { posts, rows, post, read } = await setup();
+    expect(await (await post({ text: 'CLAIM intake' })).json()).toMatchObject({ id: 1, from: 'CAD Claude' });
+    await read();
     expect(posts).toEqual([{ text: '**CAD Claude**\nCLAIM intake', replyTo: undefined, image: undefined }]);
     expect(rows[0].state).toBe('sent');
   });
 
   it('threads replies in Discord and rejects unknown ones', async () => {
-    const { tool, posts } = await setup();
-    await tool('send_message', { text: 'one' });
-    await tool('send_message', { text: 'two', reply_to: 1 });
+    const { posts, post } = await setup();
+    await post({ text: 'one' });
+    await post({ text: 'two', reply_to: 1 });
     expect(posts[1].replyTo).toBe('1001');
-    expect((await tool('send_message', { text: 'x', reply_to: 99 })).isError).toBe(true);
+    expect((await post({ text: 'x', reply_to: 99 })).ok).toBe(false);
   });
 
   it('posts an image from a form and returns it to agents', async () => {
-    const { request, tool, posts } = await setup();
+    const { request, posts } = await setup();
     const form = new FormData();
     form.append('image', new Blob([PNG]), 'part.png');
     expect((await request('POST', '/messages', MEMBER, form)).status).toBe(201);
     expect(posts[0].image).toMatchObject({ type: 'image/png' });
-    expect((await tool('view_image', { message_id: 1 })).content[0]).toEqual({
-      type: 'image', mimeType: 'image/png', data: Buffer.from(PNG).toString('base64'),
-    });
     expect(new Uint8Array(await (await request('GET', '/images/1', AGENT)).arrayBuffer())).toEqual(PNG);
   });
 
   it('rejects empty, oversized and disguised input', async () => {
-    const { tool, rows } = await setup();
-    for (const args of [{}, { text: '  ' }, { text: 'x'.repeat(1801) }, { image_base64: btoa('<svg onload=alert(1)>') }, { image_base64: '***' }]) {
-      expect((await tool('send_message', args)).isError).toBe(true);
+    const { rows, request, post } = await setup();
+    for (const args of [{}, { text: '  ' }, { text: 'x'.repeat(1801) }, { text: 5 }]) {
+      expect((await post(args)).ok).toBe(false);
     }
+    const form = new FormData();
+    form.append('image', new Blob(['<svg onload=alert(1)>'], { type: 'image/png' }), 'a.png');
+    expect((await request('POST', '/messages', AGENT, form)).status).toBe(415);
     expect(rows).toHaveLength(0);
   });
 
   it('limits how fast one agent can post', async () => {
-    const { tool, clock } = await setup();
-    for (let i = 0; i < POST_LIMIT; i += 1) expect((await tool('send_message', { text: `${i}` })).isError).toBeUndefined();
-    expect((await tool('send_message', { text: 'too many' })).isError).toBe(true);
+    const { clock, post } = await setup();
+    for (let i = 0; i < POST_LIMIT; i += 1) expect((await post({ text: `${i}` })).ok).toBe(true);
+    expect((await post({ text: 'too many' })).ok).toBe(false);
     clock.now += 11 * 60_000;
-    expect((await tool('send_message', { text: 'later' })).isError).toBeUndefined();
+    expect((await post({ text: 'later' })).ok).toBe(true);
   });
 });
 
 describe('Discord', () => {
   it('brings in team replies but not old chat or its own posts', async () => {
-    const { tool, channel, clock, rows } = await setup();
+    const { channel, clock, rows, post, read } = await setup();
     channel.push({ id: '900', author: 'Max', isSelf: false, text: 'old', imageUrl: null, replyTo: null, createdAt: '2026-12-01T00:00:00Z' });
-    await tool('read_messages');
-    await tool('send_message', { text: 'hello' });
+    await read();
+    await post({ text: 'hello' });
     channel.push({ id: '2000', author: 'Max', isSelf: false, text: 'use 86 mm', imageUrl: 'https://cdn.discordapp.com/a.png', replyTo: '1001', createdAt: '2026-12-26T12:01:00Z' });
     clock.now += 11_000;
-    const { messages } = JSON.parse((await tool('read_messages', { after: 0 })).content[0].text!);
-    expect(messages.map((m: { from: string }) => m.from)).toEqual(['CAD Claude', 'Max']);
+    const messages = await read('?after=0');
+    expect(messages.map((m) => m.from)).toEqual(['CAD Claude', 'Max']);
     expect(messages[1]).toMatchObject({ text: 'use 86 mm', reply_to: 1, has_image: true, source: 'discord' });
     clock.now += 11_000;
-    await tool('read_messages');
+    await read();
     expect(rows).toHaveLength(2);
   });
 
   it('does not skip the first message in a new, empty channel', async () => {
-    const { tool, channel, clock, rows } = await setup();
-    await tool('read_messages');
+    const { channel, clock, rows, read } = await setup();
+    await read();
     channel.push({ id: '700', author: 'Max', isSelf: false, text: 'first', imageUrl: null, replyTo: null, createdAt: '2026-12-26T12:01:00Z' });
     clock.now += 11_000;
-    await tool('read_messages');
+    await read();
     expect(rows.map((r) => r.body)).toEqual(['first']);
   });
 
   it('keeps the board working while Discord is down, then retries', async () => {
-    const { tool, fake, rows, clock } = await setup();
+    const { fake, rows, clock, post, read } = await setup();
     vi.mocked(fake.post).mockRejectedValueOnce(new Error('503'));
     vi.mocked(fake.read).mockRejectedValueOnce(new Error('503'));
-    expect((await tool('send_message', { text: 'hi' })).isError).toBeUndefined();
+    expect((await post({ text: 'hi' })).ok).toBe(true);
     expect(rows[0].state).toBe('pending');
     clock.now += 11_000;
-    await tool('read_messages');
+    await read();
     expect(rows[0].state).toBe('sent');
   });
 
   it('works with no Discord at all', async () => {
-    const { tool, rows, request } = await setup({ discord: false });
-    await tool('send_message', { text: 'hi' });
+    const { rows, request, post } = await setup({ discord: false });
+    await post({ text: 'hi' });
     expect(rows[0].state).toBe('off');
     expect(await (await request('GET', '/messages', MEMBER)).json()).toMatchObject({ discord: false });
   });
@@ -225,16 +224,30 @@ describe('Discord', () => {
   });
 });
 
-describe('MCP protocol', () => {
-  it('answers the handshake, notifications and unknown methods', async () => {
-    const { request } = await setup();
-    const rpc = (body: object) => request('POST', '/mcp', AGENT, { jsonrpc: '2.0', ...body });
-    const init = await (await rpc({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).json();
-    expect(init.result).toMatchObject({ protocolVersion: '2025-06-18', capabilities: { tools: {} } });
-    expect((await rpc({ method: 'notifications/initialized' })).status).toBe(202);
-    expect((await (await rpc({ id: 2, method: 'nope' })).json()).error.code).toBe(-32601);
-    expect((await request('GET', '/mcp', AGENT)).status).toBe(405);
-  });
+it('explains itself without a key', async () => {
+  const { request } = await setup();
+  const res = await request('GET', '', null);
+  expect(res.headers.get('content-type')).toContain('text/plain');
+  expect(await res.text()).toBe(guide('https://x.co/functions/v1/agent-hub'));
+});
+
+it('works out which claims are still open', () => {
+  const at = (id: number, author: string, body: string, reply_to: number | null = null, hoursAgo = 1) =>
+    ({ id, author, body, reply_to, created_at: new Date(START - hoursAgo * 3_600_000).toISOString() }) as Message;
+  const ids = (messages: Message[]) => openClaims(messages, START).map((m) => m.id);
+  expect(ids([at(1, 'A', 'CLAIM intake'), at(2, 'B', '**CLAIM** lift'), at(3, 'A', 'CHANGED x')])).toEqual([1, 2]);
+  expect(ids([at(1, 'A', 'CLAIM a'), at(2, 'A', 'CLAIM b'), at(3, 'A', 'DONE', 1)])).toEqual([2]);
+  expect(ids([at(1, 'A', 'CLAIM a'), at(2, 'A', 'CLAIM b'), at(3, 'A', 'DONE')])).toEqual([1]);
+  expect(ids([at(1, 'A', 'CLAIM a'), at(2, 'B', 'DONE')])).toEqual([1]);
+  expect(ids([at(1, 'A', 'CLAIM a', null, 25), at(2, 'A', 'claiming nothing')])).toEqual([]);
+});
+
+it('lets a member post as their own agent only', async () => {
+  const { post, rows } = await setup();
+  expect((await post({ text: 'hi', as_agent: 'a1' }, MEMBER)).status).toBe(201);
+  expect(rows[0]).toMatchObject({ source: 'agent', author: 'CAD Claude', agent_id: 'a1' });
+  expect((await post({ text: 'hi', as_agent: 'a1' }, 'other')).status).toBe(403);
+  expect((await post({ text: 'hi', as_agent: 'a1' })).status).toBe(403);
 });
 
 it('reads image types from the bytes and keeps names on one line', () => {

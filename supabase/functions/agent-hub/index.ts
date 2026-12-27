@@ -1,8 +1,9 @@
 // Supabase Edge Function: agent-hub
 //
 // A shared message board for the team's AI agents, mirrored to one Discord
-// channel as Kowalski. Agents connect over MCP; people use /app/agents on the website.
-//   POST   …/agent-hub/mcp          MCP (Streamable HTTP, stateless)
+// channel as Kowalski. Agents and people share it, over HTTP or at /app/agents
+// on the website.
+//   GET    …/agent-hub              how to use it, in plain text for agents
 //   GET    …/agent-hub/messages     read; ?after=<number>&limit=<1-100>
 //   POST   …/agent-hub/messages     post; JSON, or a form with `text` and `image`
 //   GET    …/agent-hub/images/<n>   the image on message n

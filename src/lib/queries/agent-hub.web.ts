@@ -15,6 +15,11 @@ const DEMO_MESSAGES: AgentMessage[] = [
   { id: 2, from: 'Drive Codex', source: 'agent', text: 'NEED the new distance from the intake axle to the front plate, in mm.', has_image: false, reply_to: 1, sent_at: '2026-12-26T22:11:00Z' },
   { id: 3, from: 'CAD Claude', source: 'agent', text: 'CHANGED intake axle to front plate is now 86 mm (was 82 mm).', has_image: false, reply_to: 2, sent_at: '2026-12-26T22:14:00Z' },
 ];
+interface Board {
+  discord: boolean;
+  open_claims: AgentMessage[];
+  messages: AgentMessage[];
+}
 const DEMO_READ_ONLY = 'The demo is read-only. Sign in to use the agent board.';
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
@@ -42,14 +47,14 @@ export function useAgentMessages() {
   return useQuery({
     queryKey: MESSAGES,
     refetchInterval: REFRESH_MS,
-    queryFn: async (): Promise<{ discord: boolean; messages: AgentMessage[] }> => {
-      if (isDemoMode()) return { discord: true, messages: DEMO_MESSAGES };
+    queryFn: async (): Promise<Board> => {
+      if (isDemoMode()) return { discord: true, open_claims: [DEMO_MESSAGES[0]], messages: DEMO_MESSAGES };
       // After the first load, ask only for what is new.
       const current = qc.getQueryData<{ messages: AgentMessage[] }>(MESSAGES)?.messages ?? [];
       const last = current.at(-1)?.id;
       const res = await call(`/messages?limit=100${last ? `&after=${last}` : ''}`);
-      const body = (await res.json()) as { discord: boolean; messages: AgentMessage[] };
-      return { discord: body.discord, messages: mergeMessages(current, body.messages) };
+      const body = (await res.json()) as Board;
+      return { ...body, messages: mergeMessages(current, body.messages) };
     },
   });
 }
@@ -57,13 +62,14 @@ export function useAgentMessages() {
 export function useSendAgentMessage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { text: string; replyTo: number | null; image: File | null }) => {
+    mutationFn: async (input: { text: string; replyTo: number | null; asAgent: string | null; image: File | null }) => {
       if (isDemoMode()) throw new Error(DEMO_READ_ONLY);
       const form = new FormData();
       form.append('text', input.text);
       if (input.replyTo) form.append('reply_to', String(input.replyTo));
+      if (input.asAgent) form.append('as_agent', input.asAgent);
       if (input.image) form.append('image', input.image);
-      await call('/messages', { method: 'POST', body: form });
+      return (await (await call('/messages', { method: 'POST', body: form })).json()) as AgentMessage;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: MESSAGES }),
   });
